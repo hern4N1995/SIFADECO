@@ -205,6 +205,7 @@ const especieRoutes = loadRoute('./routes/especie.routes');
 const categoriaEspecieRoutes = loadRoute('./routes/categoriaEspecie.routes');
 const provinciaRoutes = loadRoute('./routes/provincia.routes');
 const departamentoRoutes = loadRoute('./routes/departamento.routes');
+const localidadRoutes = loadRoute('./routes/localidad.routes');
 const titularFaenaRoutes = loadRoute('./routes/titularFaena.routes');
 const productorRoutes = loadRoute('./routes/productor.routes');
 const decomisoRoutes = loadRoute('./routes/decomisos.routes');
@@ -380,6 +381,12 @@ safeMount(
   '/api/departamentos',
   departamentoRoutes,
   './routes/departamento.routes',
+);
+safeMount(
+  app,
+  '/api/localidades',
+  localidadRoutes,
+  './routes/localidad.routes',
 );
 safeMount(app, '/api/plantas', plantaRoutes, './routes/planta.routes');
 safeMount(

@@ -687,16 +687,39 @@ export default function TropaForm({ onCreated }) {
     guia_policial: '',
     n_tropa: '',
     id_departamento: '',
+    id_localidad: '',
     id_planta: '',
     id_productor: '',
     id_titular_faena: '',
   });
 
+  const [localidades, setLocalidades] = useState([]);
   const [departamentos, setDepartamentos] = useState([]);
   const [plantas, setPlantas] = useState([]);
   const [productores, setProductores] = useState([]);
   const [titulares, setTitulares] = useState([]);
   const [provincias, setProvincias] = useState([]);
+
+  // Localidades del departamento elegido. Al cambiar de departamento se limpia la localidad.
+  useEffect(() => {
+    setForm((prev) => (prev.id_localidad ? { ...prev, id_localidad: '' } : prev));
+    if (!form.id_departamento) {
+      setLocalidades([]);
+      return;
+    }
+    let cancelado = false;
+    api
+      .get('/localidades', { params: { id_departamento: form.id_departamento } })
+      .then((res) => {
+        if (!cancelado) setLocalidades(Array.isArray(res.data) ? res.data : []);
+      })
+      .catch(() => {
+        if (!cancelado) setLocalidades([]);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [form.id_departamento]);
 
   const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
@@ -879,6 +902,14 @@ export default function TropaForm({ onCreated }) {
         }`,
       })),
     [departamentos]
+  );
+  const locOptions = useMemo(
+    () =>
+      localidades.map((l) => ({
+        value: String(l.id ?? ''),
+        label: l.nombre || '',
+      })),
+    [localidades]
   );
   const plantaOptions = useMemo(
     () =>
@@ -1071,6 +1102,7 @@ export default function TropaForm({ onCreated }) {
           guia_policial: '',
           n_tropa: '',
           id_departamento: '',
+          id_localidad: '',
           id_planta: usuario?.id_planta ? String(usuario.id_planta) : '',
           id_productor: '',
           id_titular_faena: '',
@@ -1340,6 +1372,28 @@ export default function TropaForm({ onCreated }) {
               onChange={(sel) => handleSelectChange('id_departamento')(sel)}
               options={deptOptions}
               placeholder="Seleccione un departamento"
+            />
+          </div>
+
+          <div className="flex flex-col">
+            <label className="font-semibold text-gray-700 text-sm mb-0.5">
+              Localidad <span className="font-normal text-gray-500">(opcional)</span>
+            </label>
+            <SelectField
+              label=""
+              value={
+                locOptions.find((o) => o.value === form.id_localidad) || null
+              }
+              onChange={(sel) => handleSelectChange('id_localidad')(sel)}
+              options={locOptions}
+              placeholder={
+                form.id_departamento
+                  ? locOptions.length
+                    ? 'Seleccione una localidad (opcional)'
+                    : 'No hay localidades para este departamento'
+                  : 'Primero seleccione un departamento'
+              }
+              isDisabled={!form.id_departamento}
             />
           </div>
 

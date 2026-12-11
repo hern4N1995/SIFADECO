@@ -520,6 +520,7 @@ export default function DetalleTropa() {
     productor: '',
     planta: '',
     departamento: '',
+    localidad: '',
     id_titular_faena: null,
     id_productor: null,
     id_departamento: null,
@@ -825,6 +826,7 @@ export default function DetalleTropa() {
         planta: planta || '',
         productor: productor || '',
         departamento: departamento || '',
+        localidad: data.localidad || '',
         id_titular_faena: data.id_titular_faena || null,
         id_productor: data.id_productor || null,
         id_departamento: data.id_departamento || null,
@@ -2574,6 +2576,19 @@ export default function DetalleTropa() {
                   className={INPUT_BASE_CLASS}
                 />
               </div>
+              {tropaInfo.localidad && (
+                <div className="bg-white rounded-xl shadow-md p-4">
+                  <label className="block text-sm font-semibold text-gray-600 mb-1">
+                    Localidad
+                  </label>
+                  <input
+                    type="text"
+                    value={tropaInfo.localidad}
+                    disabled
+                    className={INPUT_BASE_CLASS}
+                  />
+                </div>
+              )}
               <div className="bg-white rounded-xl shadow-md p-4">
                 <label className="block text-sm font-semibold text-gray-600 mb-1">
                   Guía Policial
