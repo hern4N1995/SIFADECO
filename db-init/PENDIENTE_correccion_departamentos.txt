@@ -1,0 +1,108 @@
+PENDIENTE: CORRECCIÓN DE DEPARTAMENTOS MAL CARGADOS
+Fecha: 11/12/2026          Estado: SIN EJECUTAR (nada se corrió todavía en ninguna base)
+
+------------------------------------------------------------
+1. EL PROBLEMA
+------------------------------------------------------------
+En la tabla departamento hay registros duplicados o mal cargados (sin acento,
+con otro nombre, o una localidad cargada como departamento). Hay tropas y
+otros datos asociados a esos registros incorrectos.
+
+Causa: al crear un departamento, el backend compara nombres sin distinguir
+mayúsculas pero SÍ distingue acentos, por eso dejó crear "Concepcion"
+existiendo "Concepción".
+
+------------------------------------------------------------
+2. CASOS DETECTADOS
+------------------------------------------------------------
+UNIFICAR (pasar todo al correcto y borrar el duplicado):
+  Corrientes (prov 2):
+    537 Concepcion            -> Concepción
+    529 San Martin            -> San Martín
+  Chaco (prov 4):
+    535 Presidente de la Plaza -> Presidencia de la Plaza
+    534 NUEVE DE JULIO         -> 9 de Julio
+    533 Mayor Luis J. Fontana  -> Mayor Luis Jorge Fontana
+    531 Doce de Octubre        -> 12 de Octubre
+
+RENOMBRAR (no existía el correcto):
+  Chaco: 532 PRIMERO DE MAYO -> "1 de Mayo"
+
+ERA UNA LOCALIDAD:
+  Corrientes: 527 Laguna Brava -> sus tropas pasan al departamento Capital
+  con la localidad "Laguna Brava" (se crea si no existe) y se borra el
+  departamento 527.
+
+------------------------------------------------------------
+3. ARCHIVOS
+------------------------------------------------------------
+USAR:
+  db-init/correccion_departamentos_duplicados.sql
+    Script único con 5 secciones, se corren en orden y cada una completa:
+      1) MAPEO        duplicado -> correcto (busca el id correcto por nombre)
+      2) FOTO         guarda el estado previo en tablas chk_dep_*
+      3) CORRECCIÓN   todo en una transacción (termina SIN commit)
+      4) VERIFICACIÓN controles con el resultado esperado de cada uno
+      5) LIMPIEZA     borra las tablas chk_dep_*
+
+NO USAR (quedaron reemplazados por el anterior; se pueden borrar):
+  db-init/unificar_departamento_duplicado.sql
+  db-init/verificar_unificacion_concepcion.sql
+
+------------------------------------------------------------
+4. PASOS PARA EJECUTAR
+------------------------------------------------------------
+ 1. Backup de la base (pg_dump).
+ 2. Probar todo primero en la base LOCAL.
+ 3. Sección 1 (MAPEO). Revisar:
+    - En la tabla del mapeo no puede quedar vacío nombre_dup ni id_correcto.
+      Si un nombre correcto no coincide con el de la base, corregirlo en el
+      INSERT del mapeo.
+    - Tablas con columna id_departamento: deben ser solo localidad, planta y
+      tropa (más departamento y chk_dep_*). Si aparece otra, revisar antes.
+    - El 532 es "PRIMERO DE MAYO" de Chaco y no existe ya "1 de Mayo".
+ 4. Sección 2 (FOTO). Mirar el resumen de cuánto se mueve de cada duplicado.
+ 5. Sección 3 (CORRECCIÓN). Leer los NOTICE (tropas movidas por caso).
+ 6. Sección 4 (VERIFICACIÓN), ANTES de confirmar:
+      V1 = 0, V2 = 0|0|0, V3 = 0|0, V4/V5/V6/V7 sin filas,
+      V8 = "1 de Mayo", V9 tropas_ahora = tropas_esperadas.
+    Si todo da bien -> COMMIT;   Si algo no -> ROLLBACK; (no cambia nada)
+ 7. Revisar en la app: Tropas Cargadas, Faenas Realizadas, Informe de Faena
+    (filtrar Corrientes y Chaco) y Admin > Departamentos.
+ 8. Sección 5 (LIMPIEZA).
+ 9. Repetir en producción.
+
+------------------------------------------------------------
+5. IMPACTO REVISADO (no debería romperse nada)
+------------------------------------------------------------
+- Referencian departamento: tropa, planta y localidad. El script mueve las
+  tres antes de borrar el duplicado.
+- Faenas, decomisos e informes no guardan el departamento: lo leen a través
+  de la tropa, así que pasan a mostrar el correcto. Los totales no cambian.
+- Cada duplicado se une con uno de su MISMA provincia, así que el filtro por
+  provincia de los informes no cambia.
+- Localidades con el mismo nombre en ambos departamentos se fusionan y sus
+  tropas pasan a la que queda.
+- Historiales (auditoría / correcciones) guardan ids viejos como texto: van
+  a seguir mostrando el id original (ej. "537"), no fallan.
+- Seguridad: si la base no deja borrar un departamento, o si otra tabla usa
+  un duplicado, la transacción se cancela entera y no se cambia nada.
+- Si V5 lista alguna tropa: ver si es de los departamentos corregidos. Ese
+  control también detecta tropas cuya localidad ya era de otro departamento
+  antes del cambio (error previo, no causado por el script).
+
+------------------------------------------------------------
+6. PENDIENTES / DECISIONES
+------------------------------------------------------------
+[ ] Confirmar que Laguna Brava pertenece al departamento CAPITAL (Corrientes).
+    Si no, cambiar 'Capital' en el mapeo (sección 1).
+[ ] Revisar si "General Güemes" (Chaco, 530) y "Juan F. Ibarra" (Santiago
+    del Estero, 536) están bien o también son duplicados. Si lo son, se agrega
+    una línea en el mapeo.
+[ ] Buscar otros duplicados por acentos: la consulta 3 de
+    unificar_departamento_duplicado.sql los lista (copiarla antes de borrar
+    ese archivo).
+[ ] Corregir la validación del backend para que al crear o editar
+    departamentos y localidades no distinga acentos (que "Concepcion" y
+    "Concepción" cuenten como el mismo nombre). Así no vuelve a pasar.
+[ ] Borrar los dos scripts viejos de Concepción.

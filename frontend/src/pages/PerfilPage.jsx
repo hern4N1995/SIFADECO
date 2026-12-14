@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../services/api';
+import AppNotification from 'src/components/AppNotification';
 import { HiEye, HiEyeSlash } from 'react-icons/hi2';
 
 /* ------------------------------------------------------------------ */
@@ -61,7 +62,12 @@ export default function PerfilPage() {
   const [editMode, setEditMode] = useState({ email: false, n_telefono: false, password: false });
   const [showPasswords, setShowPasswords] = useState({ oldPassword: false, newPassword: false, confirmPassword: false });
   const [loading, setLoading] = useState(false);
-  const [mensaje, setMensaje] = useState('');
+  // Aviso flotante (mismo estilo que el resto del sistema); se cierra solo
+  const [mensaje, setMensaje] = useState({ type: 'success', text: '' });
+  const mostrarAviso = (type, text) => {
+    setMensaje({ type, text });
+    setTimeout(() => setMensaje({ type: 'success', text: '' }), 3500);
+  };
   const [passwordError, setPasswordError] = useState('');
 
   useEffect(() => {
@@ -77,7 +83,7 @@ export default function PerfilPage() {
           n_telefono: res.data.n_telefono || '',
         });
       })
-      .catch(() => setMensaje('Error al cargar perfil.'));
+      .catch(() => mostrarAviso('error', 'Error al cargar perfil.'));
   }, []);
 
   const handleChange = (e) => {
@@ -114,7 +120,7 @@ export default function PerfilPage() {
     const payload = buildPayload();
 
     if (Object.keys(payload).length === 0) {
-      setMensaje('⚠️ No hay cambios para guardar.');
+      mostrarAviso('success', 'No hay cambios para guardar.');
       setLoading(false);
       return;
     }
@@ -123,11 +129,11 @@ export default function PerfilPage() {
       await api.put('/usuarios/perfil', payload, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setMensaje('✅ Datos actualizados correctamente.');
+      mostrarAviso('success', 'Datos actualizados correctamente.');
       setEditMode({ email: false, n_telefono: false, password: false });
     } catch (err) {
       console.error('❌ Error al actualizar perfil:', err);
-      setMensaje('❌ Error al actualizar datos.');
+      mostrarAviso('error', 'Error al actualizar datos.');
     } finally {
       setLoading(false);
     }
@@ -154,7 +160,7 @@ export default function PerfilPage() {
       await api.put('/usuarios/cambiar-contrasena', passwordForm, {
         headers: { Authorization: `Bearer ${token}` },
       });
-      setMensaje('✅ Contraseña actualizada correctamente.');
+      mostrarAviso('success', 'Contraseña actualizada correctamente.');
       setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
       setEditMode((prev) => ({ ...prev, password: false }));
     } catch (err) {
@@ -298,12 +304,12 @@ export default function PerfilPage() {
           </form>
 
           {/* Mensaje */}
-          {mensaje && (
-            <div className="mt-4 flex items-center gap-2 text-green-700">
-              <span className="text-lg">✅</span>
-              <span>{mensaje}</span>
-            </div>
-          )}
+          <AppNotification
+            show={Boolean(mensaje.text)}
+            message={mensaje.text}
+            type={mensaje.type}
+            onClose={() => setMensaje({ type: 'success', text: '' })}
+          />
         </div>
 
         {/* Sección de cambio de contraseña (para roles 1, 2 y 3) */}

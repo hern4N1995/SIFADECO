@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { esAdmin } from '../utils/roles';
 import Select from 'react-select';
 import api from '../services/api';
+import AppNotification from 'src/components/AppNotification';
 import { formatDateForAPI, formatDateForInput as formatDateForInputUtil } from '../utils/dateFormatter';
 import FloatingHorizontalScrollbar from '../components/FloatingHorizontalScrollbar';
 
@@ -122,6 +123,12 @@ export default function FaenasRealizadasPage() {
   const [plantaDelUsuario, setPlantaDelUsuario] = useState(null);
   const [modalDetalle, setModalDetalle] = useState(null); // { loading, data, error }
   const [modalModificar, setModalModificar] = useState(null); // { loading, saving, data, error }
+  // Aviso flotante (mismo estilo que el resto del sistema); se cierra solo
+  const [aviso, setAviso] = useState({ show: false, type: 'success', text: '' });
+  const mostrarAviso = (type, text) => {
+    setAviso({ show: true, type, text });
+    setTimeout(() => setAviso({ show: false, type: 'success', text: '' }), 3500);
+  };
 
   const isMobile = useMediaQuery('(max-width: 767px)');
   const isTablet = useMediaQuery('(min-width: 768px) and (max-width: 1023px)');
@@ -411,6 +418,7 @@ export default function FaenasRealizadasPage() {
       });
 
       setModalModificar(null);
+      mostrarAviso('success', 'Faena modificada correctamente.');
     } catch (err) {
       const msg =
         err?.response?.data?.error || 'No se pudo guardar los cambios en la base de datos.';
@@ -527,6 +535,12 @@ export default function FaenasRealizadasPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 px-4 py-8 sm:px-6 lg:px-6">
+      <AppNotification
+        show={aviso.show}
+        message={aviso.text}
+        type={aviso.type}
+        onClose={() => setAviso({ show: false, type: 'success', text: '' })}
+      />
       <header className="mb-6">
         <h1 className="text-2xl md:text-3xl font-extrabold text-center text-slate-800 drop-shadow mb-6">
           Faenas Realizadas
@@ -704,7 +718,7 @@ export default function FaenasRealizadasPage() {
                     <th className="px-1.5 py-2">Guía</th>
                     <th className="px-1.5 py-2">Nº Tropa</th>
                     <th className="px-1.5 py-2">Productor</th>
-                    <th className="px-1.5 py-2">Depto.</th>
+                    <th className="px-1.5 py-2">Depto. / Loc.</th>
                     <th className="px-1.5 py-2">Titular</th>
                     <th className="px-1.5 py-2">Especie</th>
                     <th className="px-0 py-2 text-center">Faenado</th>
@@ -717,20 +731,29 @@ export default function FaenasRealizadasPage() {
                       key={f.id_faena}
                       className="border-b last:border-b-0 transition-colors bg-white hover:bg-green-50"
                     >
-                      <td className="px-1.5 py-2 text-[12px]">
+                      <td className="px-1.5 py-2 text-[13px]">
                         {formatDate(f.fecha_faena)}
                       </td>
-                      <td className="px-1.5 py-2 text-[12px]">{f.dte_dtu || '—'}</td>
-                      <td className="px-1.5 py-2 text-[12px]">{plantaLabel(f)}</td>
-                      <td className="px-1.5 py-2 text-[12px] truncate">{f.guia_policial || '—'}</td>
-                      <td className="px-1.5 py-2 text-[12px] font-semibold text-green-800">
+                      <td className="px-1.5 py-2 text-[13px]">{f.dte_dtu || '—'}</td>
+                      <td className="px-1.5 py-2 text-[13px]">{plantaLabel(f)}</td>
+                      <td className="px-1.5 py-2 text-[13px] truncate">{f.guia_policial || '—'}</td>
+                      <td className="px-1.5 py-2 text-[13px] font-semibold text-green-800">
                         {f.n_tropa}
                       </td>
-                      <td className="px-1.5 py-2 text-[12px] max-w-[80px] truncate">{f.productor}</td>
-                      <td className="px-1.5 py-2 text-[12px] max-w-[60px] truncate">{f.departamento}</td>
-                      <td className="px-1.5 py-2 text-[12px] max-w-[80px] truncate">{f.titular_faena}</td>
-                      <td className="px-1.5 py-2 text-[12px]">{f.especie}</td>
-                      <td className="px-0 py-2 text-[12px] font-bold text-center whitespace-nowrap">{f.total_faenado}</td>
+                      <td className="px-1.5 py-2 text-[13px] max-w-[110px] truncate">{f.productor}</td>
+                      {/* Departamento y, debajo, la localidad (opcional) para no sumar otra columna */}
+                      <td
+                        className="px-1.5 py-2 text-[13px] max-w-[110px]"
+                        title={[f.departamento, f.localidad].filter(Boolean).join(' / ')}
+                      >
+                        <div className="truncate">{f.departamento}</div>
+                        {f.localidad && (
+                          <div className="truncate text-[12px] opacity-75">{f.localidad}</div>
+                        )}
+                      </td>
+                      <td className="px-1.5 py-2 text-[13px] max-w-[110px] truncate">{f.titular_faena}</td>
+                      <td className="px-1.5 py-2 text-[13px]">{f.especie}</td>
+                      <td className="px-0 py-2 text-[13px] font-bold text-center whitespace-nowrap">{f.total_faenado}</td>
                       <td className="px-0 py-2">
                         <div className="flex gap-0.5 justify-center">
                           <button
@@ -807,6 +830,12 @@ export default function FaenasRealizadasPage() {
                     <span className="font-medium">Departamento:</span>{' '}
                     {f.departamento || '—'}
                   </div>
+                  {f.localidad && (
+                    <div>
+                      <span className="font-medium">Localidad:</span>{' '}
+                      {f.localidad}
+                    </div>
+                  )}
                   <div>
                     <span className="font-medium">Titular:</span>{' '}
                     {f.titular_faena || '—'}
@@ -963,6 +992,12 @@ export default function FaenasRealizadasPage() {
                     <span className="font-semibold text-slate-600">Departamento:</span>{' '}
                     <span className="text-slate-800">{modalDetalle.data.departamento || '—'}</span>
                   </div>
+                  {modalDetalle.data.localidad && (
+                    <div className="col-span-2">
+                      <span className="font-semibold text-slate-600">Localidad:</span>{' '}
+                      <span className="text-slate-800">{modalDetalle.data.localidad}</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Categorías */}

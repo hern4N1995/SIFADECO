@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import Select from 'react-select';
 import api from 'src/services/api';
+import { useConfirm } from 'src/components/useConfirm';
 import AppNotification from 'src/components/AppNotification';
 
 /* ---------- SelectField (estilos consistentes) ---------- */
@@ -193,6 +194,8 @@ const Paginacion = ({ currentPage, totalPages, onPageChange }) => {
 
 /* ---------- Componente principal ---------- */
 export default function DepartamentoAdmin() {
+  // Confirmación con el estilo del sistema (reemplaza window.confirm)
+  const [confirmar, dialogoConfirmacion] = useConfirm();
   // estados principales
   const [registros, setRegistros] = useState([]);
   const [provinciasDB, setProvinciasDB] = useState([]);
@@ -633,7 +636,7 @@ export default function DepartamentoAdmin() {
 
   /* ---------- Eliminar departamento ---------- */
   const eliminarDepartamento = async (id) => {
-    if (!window.confirm('¿Está seguro de eliminar este departamento?')) return;
+    if (!(await confirmar('¿Está seguro de eliminar este departamento?'))) return;
 
     try {
       const res = await api.delete(`/departamentos/${id}`, { timeout: 10000 });
@@ -669,6 +672,7 @@ export default function DepartamentoAdmin() {
   /* ---------- Render ---------- */
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 px-4 sm:py-8 py-6">
+      {dialogoConfirmacion}
       <div className="max-w-6xl mx-auto space-y-8">
         <h1 className="text-2xl md:text-3xl font-extrabold text-gray-800 text-center drop-shadow">
           🗂️ Administración de Departamentos

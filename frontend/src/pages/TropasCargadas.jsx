@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { esAdmin } from '../utils/roles';
 import Select from 'react-select';
 import api from '../services/api.js';
+import AppNotification from 'src/components/AppNotification';
 import { formatDateFromDB } from '../utils/dateFormatter';
 import { isPlainLeftClick } from '../utils/navigation';
 import InformeTropa from './InformeTropa';
@@ -151,6 +152,12 @@ export default function TropasCargadas() {
   const [currentPage, setCurrentPage] = useState(1);
   
   // Estado para modal de eliminación
+  // Aviso flotante (mismo estilo que el resto del sistema); se cierra solo
+  const [aviso, setAviso] = useState({ show: false, type: 'success', text: '' });
+  const mostrarAviso = (type, text) => {
+    setAviso({ show: true, type, text });
+    setTimeout(() => setAviso({ show: false, type: 'success', text: '' }), 4000);
+  };
   const [modalEliminar, setModalEliminar] = useState(null);
   const [tropaResumenId, setTropaResumenId] = useState(null);
   const [motivoEliminacion, setMotivoEliminacion] = useState('');
@@ -372,10 +379,10 @@ export default function TropasCargadas() {
 
     if (term) {
       filtered = filtered.filter((t) => {
-        if (isNum && t.n_tropa != null)
-          return String(t.n_tropa).startsWith(term);
+        // Los DTE/DTU también son numéricos: un número busca por Nº de tropa o por DTE/DTU
         if (t.dte_dtu && String(t.dte_dtu).toLowerCase().includes(term))
           return true;
+        if (isNum) return t.n_tropa != null && String(t.n_tropa).startsWith(term);
         const prod = (t.productor_nombre || t.productor || '')
           .toString()
           .toLowerCase();
@@ -424,7 +431,7 @@ export default function TropasCargadas() {
       setMotivoEliminacion('');
       
       // Mostrar alerta de éxito
-      alert('Solicitud de eliminación enviada. La tropa aparecerá marcada en amarillo hasta que un administrador la confirme.');
+      mostrarAviso('success', 'Solicitud de eliminación enviada. La tropa aparecerá marcada en amarillo hasta que un administrador la confirme.');
     } catch (err) {
       console.error('[TropasCargadas] Error al solicitar eliminación:', err);
       setModalEliminar({ 
@@ -519,6 +526,12 @@ export default function TropasCargadas() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-6 sm:py-8 px-3 sm:px-4 lg:px-6 box-border">
+      <AppNotification
+        show={aviso.show}
+        message={aviso.text}
+        type={aviso.type}
+        onClose={() => setAviso({ show: false, type: 'success', text: '' })}
+      />
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-4">
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-8">

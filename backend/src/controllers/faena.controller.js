@@ -90,6 +90,7 @@ const obtenerFaenasRealizadas = async (req, res) => {
     n_tropa = '',
     id_especie = '',
     id_provincia = '',
+    id_localidad = '',
     id_planta = '',
     limit = '100', // por defecto mayor para permitir sumar en backend
     offset = '0',
@@ -129,6 +130,10 @@ const obtenerFaenasRealizadas = async (req, res) => {
     valores.push(id_provincia);
     filtros.push(`prov.id_provincia = $${valores.length}`);
   }
+  if (String(id_localidad).trim()) {
+    valores.push(id_localidad);
+    filtros.push(`t.id_localidad = $${valores.length}`);
+  }
   if (String(id_planta).trim()) {
     valores.push(id_planta);
     filtros.push(`t.id_planta = $${valores.length}`);
@@ -152,6 +157,7 @@ const obtenerFaenasRealizadas = async (req, res) => {
         p.nombre AS nombre_planta,
         prod.nombre AS productor,
         depto.nombre_departamento AS departamento,
+        loc.nombre AS localidad,
         tf.nombre AS titular_faena,
         STRING_AGG(DISTINCT esp.descripcion, ', ') AS especie,
         SUM(fd.cantidad_faena)::int AS total_faenado,
@@ -164,12 +170,13 @@ const obtenerFaenasRealizadas = async (req, res) => {
       JOIN especie esp ON td.id_especie = esp.id_especie
       JOIN productor prod ON t.id_productor = prod.id_productor
       JOIN departamento depto ON t.id_departamento = depto.id_departamento
+      LEFT JOIN localidad loc ON t.id_localidad = loc.id_localidad
       LEFT JOIN titular_faena tf ON t.id_titular_faena = tf.id_titular_faena
       LEFT JOIN provincia prov ON depto.id_provincia = prov.id_provincia
       LEFT JOIN planta p ON t.id_planta = p.id_planta
       ${where}
       GROUP BY f.id_faena, f.fecha_faena, t.dte_dtu, t.guia_policial, t.n_tropa, t.id_planta, p.nombre,
-               prod.nombre, depto.nombre_departamento, tf.nombre, t.id_tropa, prov.id_provincia
+               prod.nombre, depto.nombre_departamento, loc.nombre, tf.nombre, t.id_tropa, prov.id_provincia
       ORDER BY f.fecha_faena DESC, f.id_faena DESC
       LIMIT $${valores.length + 1} OFFSET $${valores.length + 2};
     `;
@@ -431,6 +438,7 @@ const obtenerFaenasSinDecomiso = async (req, res) => {
         p.nombre AS nombre_planta,
         prod.nombre AS productor,
         depto.nombre_departamento AS departamento,
+        loc.nombre AS localidad,
         tf.nombre AS titular_faena,
         STRING_AGG(DISTINCT esp.descripcion, ', ') AS especie,
         SUM(fd.cantidad_faena) AS total_faenado,
@@ -442,6 +450,7 @@ const obtenerFaenasSinDecomiso = async (req, res) => {
       JOIN especie esp ON td.id_especie = esp.id_especie
       JOIN productor prod ON t.id_productor = prod.id_productor
       JOIN departamento depto ON t.id_departamento = depto.id_departamento
+      LEFT JOIN localidad loc ON t.id_localidad = loc.id_localidad
       JOIN titular_faena tf ON t.id_titular_faena = tf.id_titular_faena
       LEFT JOIN planta p ON t.id_planta = p.id_planta
       ${whereBase}
@@ -452,7 +461,7 @@ const obtenerFaenasSinDecomiso = async (req, res) => {
         WHERE fd2.id_faena = f.id_faena
         )
       GROUP BY f.id_faena, f.fecha_faena, t.dte_dtu, t.guia_policial, t.n_tropa, t.id_planta, p.nombre,
-               prod.nombre, depto.nombre_departamento, tf.nombre, t.id_tropa
+               prod.nombre, depto.nombre_departamento, loc.nombre, tf.nombre, t.id_tropa
       ORDER BY f.fecha_faena DESC, f.id_faena DESC
       LIMIT $${valores.length + 1} OFFSET $${valores.length + 2};
     `;
@@ -694,6 +703,7 @@ const obtenerDetalleFaenaPorId = async (req, res) => {
         p.nombre AS nombre_planta,
         prod.nombre AS productor,
         depto.nombre_departamento AS departamento,
+        loc.nombre AS localidad,
         tf.nombre AS titular_faena,
         STRING_AGG(DISTINCT esp.descripcion, ', ' ORDER BY esp.descripcion) AS especie
       FROM faena f
@@ -703,11 +713,12 @@ const obtenerDetalleFaenaPorId = async (req, res) => {
       JOIN especie esp ON td.id_especie = esp.id_especie
       JOIN productor prod ON t.id_productor = prod.id_productor
       JOIN departamento depto ON t.id_departamento = depto.id_departamento
+      LEFT JOIN localidad loc ON t.id_localidad = loc.id_localidad
       LEFT JOIN titular_faena tf ON t.id_titular_faena = tf.id_titular_faena
       LEFT JOIN planta p ON t.id_planta = p.id_planta
       WHERE f.id_faena = $1
       GROUP BY f.id_faena, f.fecha_faena, t.n_tropa, t.dte_dtu, t.guia_policial,
-               p.nombre, prod.nombre, depto.nombre_departamento, tf.nombre`,
+               p.nombre, prod.nombre, depto.nombre_departamento, loc.nombre, tf.nombre`,
       [parseInt(id_faena)],
     );
 
@@ -767,6 +778,7 @@ const obtenerDetalleFaenaPorId = async (req, res) => {
       nombre_planta: cabecera.nombre_planta,
       productor: cabecera.productor,
       departamento: cabecera.departamento,
+      localidad: cabecera.localidad,
       titular_faena: cabecera.titular_faena,
       especie: cabecera.especie,
       categorias,

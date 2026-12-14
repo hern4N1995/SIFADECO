@@ -3,6 +3,7 @@
 
 import { Fragment, useEffect, useState } from 'react';
 import api from '../services/api.js';
+import AppNotification from 'src/components/AppNotification';
 import { formatDateFromDB } from '../utils/dateFormatter';
 
 const leerDetallesAuditoria = (valor) => {
@@ -22,6 +23,12 @@ export default function TropasPendientesEliminacion() {
   const [tropas, setTropas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // Aviso flotante (mismo estilo que el resto del sistema); se cierra solo
+  const [aviso, setAviso] = useState({ show: false, type: 'success', text: '' });
+  const mostrarAviso = (type, text) => {
+    setAviso({ show: true, type, text });
+    setTimeout(() => setAviso({ show: false, type: 'success', text: '' }), 4000);
+  };
   const [modalAccion, setModalAccion] = useState(null);
   const [auditoria, setAuditoria] = useState(null);
   const [motivoRechazo, setMotivoRechazo] = useState('');
@@ -56,11 +63,11 @@ export default function TropasPendientesEliminacion() {
       setTropas(tropas.filter(t => t.id_tropa !== tropaId));
       setModalAccion(null);
       
-      alert('Tropa eliminada completamente del sistema');
+      mostrarAviso('success', 'Tropa eliminada completamente del sistema.');
       await fetchTropasPendientes();
     } catch (err) {
       console.error('[TropasPendientes] Error al confirmar eliminación:', err);
-      alert('Error: ' + (err.response?.data?.error || 'No se pudo eliminar la tropa'));
+      mostrarAviso('error', err.response?.data?.error || 'No se pudo eliminar la tropa.');
     } finally {
       setProcesando(false);
     }
@@ -83,11 +90,11 @@ export default function TropasPendientesEliminacion() {
       setModalAccion(null);
       setMotivoRechazo('');
       
-      alert('Solicitud rechazada. La tropa vuelve a estar activa.');
+      mostrarAviso('success', 'Solicitud rechazada. La tropa vuelve a estar activa.');
       await fetchTropasPendientes();
     } catch (err) {
       console.error('[TropasPendientes] Error al rechazar eliminación:', err);
-      alert('Error: ' + (err.response?.data?.error || 'No se pudo rechazar la solicitud'));
+      mostrarAviso('error', err.response?.data?.error || 'No se pudo rechazar la solicitud.');
     } finally {
       setProcesando(false);
     }
@@ -175,6 +182,12 @@ export default function TropasPendientesEliminacion() {
 
   return (
     <div className="w-full min-w-0 bg-gradient-to-br from-gray-50 to-gray-100 px-3 py-6 sm:px-4 sm:py-8">
+      <AppNotification
+        show={aviso.show}
+        message={aviso.text}
+        type={aviso.type}
+        onClose={() => setAviso({ show: false, type: 'success', text: '' })}
+      />
       <div className="max-w-7xl mx-auto">
         <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold text-gray-800 mb-2">

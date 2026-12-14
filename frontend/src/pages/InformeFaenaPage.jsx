@@ -122,10 +122,12 @@ export default function InformeFaenaPage() {
   const [hasta, setHasta] = useState('');
   const [idEspecie, setIdEspecie] = useState('');
   const [idProvincia, setIdProvincia] = useState('');
+  const [idLocalidad, setIdLocalidad] = useState('');
   const [idPlanta, setIdPlanta] = useState('');
 
   const [especies, setEspecies] = useState([]);
   const [provincias, setProvincias] = useState([]);
+  const [localidades, setLocalidades] = useState([]);
   const [plantas, setPlantas] = useState([]);
 
   const [user, setUser] = useState(null);
@@ -146,10 +148,12 @@ export default function InformeFaenaPage() {
     let mounted = true;
     (async () => {
       try {
-        const [espRes, provRes, plantRes] = await Promise.all([
+        const [espRes, provRes, plantRes, locRes] = await Promise.all([
           api.get('/especies'),
           api.get('/provincias'),
           api.get('/plantas'),
+          // Si falla, el informe funciona igual sin el filtro de localidad
+          api.get('/localidades').catch(() => ({ data: [] })),
         ]);
         if (!mounted) return;
 
@@ -173,6 +177,7 @@ export default function InformeFaenaPage() {
 
         setEspecies(espRes.data || []);
         setProvincias(provRes.data || []);
+        setLocalidades(Array.isArray(locRes.data) ? locRes.data : []);
         setPlantas(plantRes.data || []);
         setInitialLoad(false);
       } catch (err) {
@@ -204,7 +209,8 @@ export default function InformeFaenaPage() {
       }
       if (idEspecie && idEspecie !== '') params.id_especie = idEspecie;
       if (idProvincia && idProvincia !== '') params.id_provincia = idProvincia;
-      
+      if (idLocalidad && idLocalidad !== '') params.id_localidad = idLocalidad;
+
       // Usar la planta seleccionada en el filtro, o la del usuario si es no-admin y no selecciona nada
       let plantaAFiltrar = idPlanta;
       if (!plantaAFiltrar && !esAdmin(user?.rol)) {
@@ -258,7 +264,16 @@ export default function InformeFaenaPage() {
     if (initialLoad || !user) return;
     console.log('[InformeFaenaPage] Disparando fetchData por cambio de filtros');
     fetchData();
-  }, [desde, hasta, idEspecie, idProvincia, idPlanta]);
+  }, [desde, hasta, idEspecie, idProvincia, idLocalidad, idPlanta]);
+
+  // Localidades ofrecidas: las de la provincia elegida, o todas si no hay provincia
+  const localidadesFiltradas = useMemo(
+    () =>
+      idProvincia
+        ? localidades.filter((l) => String(l.id_provincia) === String(idProvincia))
+        : localidades,
+    [localidades, idProvincia]
+  );
 
   // Función para resetear filtros a valores vacíos (por defecto)
   const resetearFiltros = () => {
@@ -266,6 +281,7 @@ export default function InformeFaenaPage() {
     setHasta('');
     setIdEspecie('');
     setIdProvincia('');
+    setIdLocalidad('');
     setIdPlanta('');
     console.log('[InformeFaenaPage] Filtros reseteados a valores vacíos');
   };
@@ -371,7 +387,7 @@ export default function InformeFaenaPage() {
 
         {/* Barra de navegación y filtros - NO IMPRIMIR */}
         <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 mb-6 no-print">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
             {/* Fechas */}
             <div className="flex flex-col">
               <label className="mb-2 font-semibold text-gray-700 text-sm">Desde</label>
@@ -424,7 +440,15 @@ export default function InformeFaenaPage() {
                   label: idProvincia === '' ? 'Todas' : (provincias.find((p) => String(p.id) === String(idProvincia))?.descripcion || 'Seleccione provincia'),
                 }
               }
-              onChange={(option) => setIdProvincia(option?.value || '')}
+              onChange={(option) => {
+                const nuevaProvincia = option?.value || '';
+                setIdProvincia(nuevaProvincia);
+                // Si la localidad elegida no es de la nueva provincia, se limpia
+                const loc = localidades.find((l) => String(l.id) === String(idLocalidad));
+                if (nuevaProvincia && loc && String(loc.id_provincia) !== String(nuevaProvincia)) {
+                  setIdLocalidad('');
+                }
+              }}
               options={[
                 { value: '', label: 'Todas' },
                 ...provincias.map((p) => ({
@@ -433,6 +457,28 @@ export default function InformeFaenaPage() {
                 })),
               ]}
               placeholder="Seleccione provincia"
+            />
+
+            {/* Localidad */}
+            <SelectField
+              label="Localidad"
+              value={{
+                value: idLocalidad,
+                label:
+                  idLocalidad === ''
+                    ? 'Todas'
+                    : localidades.find((l) => String(l.id) === String(idLocalidad))?.nombre ||
+                      'Seleccione localidad',
+              }}
+              onChange={(option) => setIdLocalidad(option?.value ? String(option.value) : '')}
+              options={[
+                { value: '', label: 'Todas' },
+                ...localidadesFiltradas.map((l) => ({
+                  value: String(l.id),
+                  label: idProvincia ? `${l.nombre} (${l.departamento})` : `${l.nombre} (${l.departamento}, ${l.provincia})`,
+                })),
+              ]}
+              placeholder="Seleccione localidad"
             />
 
             {/* Planta */}
@@ -596,6 +642,15 @@ export default function InformeFaenaPage() {
                       const provincia = provincias.find((p) => parseInt(p.id) === parseInt(idProvincia));
                       return provincia?.descripcion || 'No encontrada';
                     })()
+                  : 'Todas'}
+              </div>
+
+              {/* Localidad */}
+              <div>
+                <span className="font-semibold">Localidad:</span>{' '}
+                {idLocalidad
+                  ? localidades.find((l) => String(l.id) === String(idLocalidad))?.nombre ||
+                    'No encontrada'
                   : 'Todas'}
               </div>
             </div>
