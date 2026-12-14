@@ -220,16 +220,6 @@ const AgregarUsuarioPage = () => {
   const closeErrorModal = () =>
     setModalError({ open: false, title: '', text: '' });
 
-  const [modalSuccess, setModalSuccess] = useState({
-    open: false,
-    title: '',
-    text: '',
-  });
-  const openSuccessModal = (title, text) =>
-    setModalSuccess({ open: true, title, text });
-  const closeSuccessModal = () =>
-    setModalSuccess({ open: false, title: '', text: '' });
-
   const [confirmDelete, setConfirmDelete] = useState({
     open: false,
     id: null,
@@ -394,13 +384,13 @@ const AgregarUsuarioPage = () => {
       setEditandoId(null);
       setPaginaActual(1);
       await fetchUsuarios();
-      openSuccessModal(
-        'Cambios realizados',
+      showToast(
+        'success',
         editandoId
           ? 'Usuario modificado correctamente.'
-          : 'Usuario creado correctamente.'
+          : 'Usuario creado correctamente.',
+        3500
       );
-      showToast('success', 'Guardado');
     } catch (err) {
       openErrorModal(
         'No se pudo guardar',
@@ -464,11 +454,7 @@ const AgregarUsuarioPage = () => {
     try {
       await api.put(`/usuarios/${id}`, { estado: false });
       await fetchUsuarios();
-      openSuccessModal(
-        'Perfil desactivado',
-        'El usuario fue desactivado correctamente.'
-      );
-      showToast('success', 'Usuario desactivado');
+      showToast('success', 'El usuario fue desactivado correctamente.', 3500);
       setMostrarEstadoFilter('Inactivos');
       setPaginaActual(1);
     } catch (err) {
@@ -583,15 +569,12 @@ const AgregarUsuarioPage = () => {
       );
       setPaginaActual(1);
 
-      openSuccessModal(
-        nuevoEstado === 'Activo' ? 'Perfil activado' : 'Perfil desactivado',
-        `Usuario ${usuario.nombre} ${
-          usuario.apellido
-        } ${nuevoEstado.toLowerCase()} correctamente.`
-      );
       showToast(
         'success',
-        nuevoEstado === 'Activo' ? 'Activado' : 'Inactivado'
+        `Usuario ${usuario.nombre} ${
+          usuario.apellido
+        } ${nuevoEstado === 'Activo' ? 'activado' : 'desactivado'} correctamente.`,
+        3500
       );
     } catch (err) {
       openErrorModal(
@@ -1096,15 +1079,6 @@ const AgregarUsuarioPage = () => {
         actions={null}
       >
         <p>{modalError.text}</p>
-      </Modal>
-
-      <Modal
-        open={modalSuccess.open}
-        title={modalSuccess.title || 'Operación exitosa'}
-        onClose={closeSuccessModal}
-        actions={null}
-      >
-        <p>{modalSuccess.text}</p>
       </Modal>
 
       {/* Toast */}

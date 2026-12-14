@@ -206,6 +206,7 @@ const FaenaPage = () => {
       guia_policial: r.guia_policial || r.guia || null,
       productor: r.productor || r.productor_nombre || r.razon_social || null,
       departamento: r.departamento || r.nombre_departamento || null,
+      localidad: r.localidad || null,
       titular_faena: r.titular || r.titular_faena || null,
       especie: r.especie ?? null, // se intentará completar con detalle
       total_a_faenar:
@@ -482,7 +483,7 @@ const FaenaPage = () => {
     if (!query) return true;
 
     const searchable = normalizeText(
-      [t.n_tropa, t.productor, t.departamento, t.especie].join(' ')
+      [t.n_tropa, t.dte_dtu, t.productor, t.departamento, t.localidad, t.especie].join(' ')
     );
     return searchable.includes(query);
   });
@@ -517,6 +518,14 @@ const FaenaPage = () => {
     return true;
   });
 
+  // Total a faenar de lo que queda después de aplicar búsqueda y fechas
+  const totalFaenarFiltrado = tropasFiltradasPorFecha.reduce(
+    (acc, t) =>
+      acc + (Number.isFinite(Number(t.total_a_faenar)) ? Number(t.total_a_faenar) : 0),
+    0
+  );
+  const hayFiltros = tropasFiltradasPorFecha.length !== tropas.length;
+
   // Aplicar ordenamiento
   const tropasOrdenadas = tropasFiltradasPorFecha.slice().sort((a, b) => {
     const dir = sortOrder === 'asc' ? 1 : -1;
@@ -539,7 +548,7 @@ const FaenaPage = () => {
     <div
       className={`rounded-xl shadow border mb-3 ${
         esTropaVencida(t)
-          ? 'bg-red-300 border-red-500'
+          ? 'bg-red-300 border-red-400 border-l-4 border-l-red-500'
           : 'bg-white border-slate-200'
       }`}
       style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box', padding: '16px' }}
@@ -563,6 +572,11 @@ const FaenaPage = () => {
         <p>
           <strong>Departamento:</strong> {t.departamento || '—'}
         </p>
+        {t.localidad && (
+          <p>
+            <strong>Localidad:</strong> {t.localidad}
+          </p>
+        )}
         <p>
           <strong>Titular Faena:</strong> {t.titular_faena || '—'}
         </p>
@@ -754,11 +768,12 @@ const FaenaPage = () => {
             {/* Resumen lado derecho */}
             <div className="text-right">
               <p className="text-sm font-semibold text-green-700">
-                Total general a faenar:{' '}
-                <span className="text-green-900">{totalFaenar}</span>
+                {hayFiltros ? 'Total a faenar (filtrado):' : 'Total general a faenar:'}{' '}
+                <span className="text-green-900">{totalFaenarFiltrado}</span>
               </p>
               <p className="text-xs text-slate-500 mt-1">
                 Registros visibles: {tropasOrdenadas.length}
+                {hayFiltros && ` · Total general: ${totalFaenar}`}
               </p>
             </div>
           </div>
@@ -793,7 +808,7 @@ const FaenaPage = () => {
                   <th className="px-3 py-2">Planta</th>
                   <th className="px-3 py-2">Nº Tropa</th>
                   <th className="px-3 py-2">Productor</th>
-                  <th className="px-3 py-2">Departamento</th>
+                  <th className="px-3 py-2">Depto. / Localidad</th>
                   <th className="px-3 py-2">Titular Faena</th>
                   <th className="px-3 py-2">Especie</th>
                   <th className="px-3 py-2">Total a faenar</th>
@@ -806,7 +821,7 @@ const FaenaPage = () => {
                     key={t.id_tropa ?? `${t.n_tropa}-${Math.random()}`}
                     className={`border-b last:border-b-0 transition-colors ${
                       esTropaVencida(t)
-                        ? 'bg-red-400 hover:bg-red-500'
+                        ? 'bg-red-300 hover:bg-red-400 border-l-4 border-l-red-500'
                         : 'bg-white hover:bg-green-50'
                     }`}
                   >
@@ -819,7 +834,13 @@ const FaenaPage = () => {
                       {t.n_tropa || '—'}
                     </td>
                     <td className="px-3 py-2">{t.productor || '—'}</td>
-                    <td className="px-3 py-2">{t.departamento || '—'}</td>
+                    {/* Departamento y, debajo, la localidad (opcional) para no sumar otra columna */}
+                    <td className="px-3 py-2">
+                      <div>{t.departamento || '—'}</div>
+                      {t.localidad && (
+                        <div className="text-xs opacity-75">{t.localidad}</div>
+                      )}
+                    </td>
                     <td className="px-3 py-2">{t.titular_faena || '—'}</td>
                     <td className="px-3 py-2">{t.especie || '—'}</td>
                     <td className="px-3 py-2 font-semibold">

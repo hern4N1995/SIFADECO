@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import api from 'src/services/api';
+import { useConfirm } from 'src/components/useConfirm';
+import AppNotification from 'src/components/AppNotification';
 
 /* ------------------------------------------------------------------ */
 /*  InputField institucional (igual que TropaForm / UsuarioPage)      */
@@ -35,6 +37,8 @@ const InputField = ({
 );
 
 export default function ProductorAdmin() {
+  // Confirmación con el estilo del sistema (reemplaza window.confirm)
+  const [confirmar, dialogoConfirmacion] = useConfirm();
   const [nuevoProductor, setNuevoProductor] = useState({
     cuit: '',
     nombre: '',
@@ -46,6 +50,13 @@ export default function ProductorAdmin() {
   const [mensaje, setMensaje] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+
+  // El aviso de confirmación se cierra solo
+  useEffect(() => {
+    if (!mensaje) return;
+    const t = setTimeout(() => setMensaje(''), 3500);
+    return () => clearTimeout(t);
+  }, [mensaje]);
 
   // Modal edit state
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -133,7 +144,7 @@ export default function ProductorAdmin() {
       });
       if (!(res && res.status >= 200 && res.status < 300))
         throw new Error('Error al guardar productor');
-      setMensaje('Productor creado ✅');
+      setMensaje('Productor creado correctamente.');
       setNuevoProductor({ cuit: '', nombre: '' });
       setPaginaActual(1);
       await fetchProductores();
@@ -176,8 +187,7 @@ export default function ProductorAdmin() {
       setProductores((prev) =>
         prev.map((p) => (p.id_productor === editingPayload.id_productor ? { ...p, cuit: cuitDigitos, nombre: editingPayload.nombre } : p))
       );
-      setMensaje('✅ Productor modificado');
-      setTimeout(() => setMensaje(''), 3000);
+      setMensaje('Productor modificado correctamente.');
       setEditModalOpen(false);
       setEditingPayload(null);
     } catch (err) {
@@ -187,7 +197,7 @@ export default function ProductorAdmin() {
   };
 
   const handleEliminar = async (id) => {
-    if (!window.confirm('¿Seguro que deseas eliminar este productor?')) return;
+    if (!(await confirmar('¿Seguro que deseas eliminar este productor?'))) return;
     try {
       console.log(`[ProductorAdmin] Eliminando productor ID: ${id}`);
       const res = await api.delete(`/productores/${id}`, { timeout: 10000 });
@@ -195,6 +205,7 @@ export default function ProductorAdmin() {
       if (!(res && res.status >= 200 && res.status < 300))
         throw new Error('Error al eliminar productor');
       console.log(`[ProductorAdmin] Productor eliminado exitosamente`);
+      setMensaje('Productor eliminado correctamente.');
       setPaginaActual(1);
       await fetchProductores();
     } catch (err) {
@@ -315,6 +326,7 @@ export default function ProductorAdmin() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 px-4 sm:py-8 py-6">
+      {dialogoConfirmacion}
       <div className="max-w-6xl mx-auto space-y-8">
         <h1 className="text-2xl md:text-3xl font-extrabold text-gray-800 text-center drop-shadow mb-8">
           👤 Agregar Productor
@@ -360,12 +372,13 @@ export default function ProductorAdmin() {
             </div>
           </form>
 
-          {mensaje && (
-            <div className="mt-4 flex items-center gap-2 text-green-700">
-              <span className="text-lg">✅</span>
-              <span>{mensaje}</span>
-            </div>
-          )}
+          {/* Confirmaciones: aviso flotante, igual que el resto del sistema */}
+          <AppNotification
+            show={Boolean(mensaje)}
+            message={mensaje}
+            type="success"
+            onClose={() => setMensaje('')}
+          />
           {error && (
             <div className="mt-4 flex items-center gap-2 text-red-700">
               <span className="text-lg">❌</span>

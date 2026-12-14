@@ -3,6 +3,8 @@ import { esAdmin } from '../utils/roles';
 import { Link } from 'react-router-dom';
 import Select from 'react-select';
 import api from '../services/api';
+import { useConfirm } from 'src/components/useConfirm';
+import AppNotification from 'src/components/AppNotification';
 import { formatDateForAPI, formatDateForInput as formatDateForInputUtil } from '../utils/dateFormatter';
 import FloatingHorizontalScrollbar from '../components/FloatingHorizontalScrollbar';
 
@@ -134,6 +136,8 @@ function SelectField({
 }
 
 const DecomisosCargadosPage = () => {
+  // Confirmación con el estilo del sistema (reemplaza window.confirm)
+  const [confirmar, dialogoConfirmacion] = useConfirm();
   const [decomisos, setDecomisos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -150,6 +154,12 @@ const DecomisosCargadosPage = () => {
   const [editingDecomiso, setEditingDecomiso] = useState(null);
   const [editErrors, setEditErrors] = useState([]);
   const [editSaving, setEditSaving] = useState(false);
+  // Aviso flotante (mismo estilo que el resto del sistema); se cierra solo
+  const [aviso, setAviso] = useState({ show: false, type: 'success', text: '' });
+  const mostrarAviso = (type, text) => {
+    setAviso({ show: true, type, text });
+    setTimeout(() => setAviso({ show: false, type: 'success', text: '' }), 3500);
+  };
   const [tiposParte, setTiposParte] = useState([]);
   const [partes, setPartes] = useState([]);
   const [afecciones, setAfecciones] = useState([]);
@@ -690,7 +700,7 @@ const DecomisosCargadosPage = () => {
 
     if (
       eliminarDecomisoCompleto &&
-      !window.confirm('No quedan detalles activos. ¿Deseas eliminar el decomiso completo?')
+      !(await confirmar('No quedan detalles activos. ¿Deseas eliminar el decomiso completo?', { title: 'Eliminar decomiso' }))
     ) {
       return;
     }
@@ -742,6 +752,7 @@ const DecomisosCargadosPage = () => {
         });
       });
       closeEditModal();
+      mostrarAviso('success', 'Decomiso modificado correctamente.');
     } catch (err) {
       console.error('[DecomisosCargadosPage] Error editando decomiso:', err);
       const msg = err?.response?.data?.error || 'No se pudo guardar el decomiso.';
@@ -925,6 +936,13 @@ const DecomisosCargadosPage = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 px-3 py-6 sm:px-6 sm:py-8 lg:px-8">
+      {dialogoConfirmacion}
+      <AppNotification
+        show={aviso.show}
+        message={aviso.text}
+        type={aviso.type}
+        onClose={() => setAviso({ show: false, type: 'success', text: '' })}
+      />
       <header className="mb-6">
         <h1 className="text-2xl md:text-3xl font-extrabold text-slate-800 text-center drop-shadow mb-10">
           📦 Decomisos Cargados

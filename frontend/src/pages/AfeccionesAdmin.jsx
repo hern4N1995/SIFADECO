@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import Select from 'react-select';
 import api from 'src/services/api';
+import AppNotification from 'src/components/AppNotification';
 
 /* ------------------------------------------------------------------ */
 /*  SelectField estilizado                                            */
@@ -119,8 +120,15 @@ const AfeccionesAdmin = () => {
   const [paginaActual, setPaginaActual] = useState(1);
   const itemsPorPagina = window.innerWidth < 768 ? 2 : 4;
 
-  // Modal de resultado después de guardar
+  // Modal de resultado (solo para errores)
   const [modalResultado, setModalResultado] = useState({ abierto: false, tipo: '', mensaje: '' });
+
+  // Aviso flotante para operaciones exitosas (mismo estilo que el resto del sistema)
+  const [aviso, setAviso] = useState({ show: false, type: 'success', text: '' });
+  const mostrarAviso = (type, text) => {
+    setAviso({ show: true, type, text });
+    setTimeout(() => setAviso({ show: false, type: 'success', text: '' }), 3500);
+  };
 
   // Filtro
   const [filtro, setFiltro] = useState('');
@@ -282,18 +290,14 @@ const AfeccionesAdmin = () => {
       // Actualizar state
       await fetchAfecciones();
 
-      setModalResultado({
-        abierto: true,
-        tipo: 'exito',
-        mensaje: huboChanges
-          ? '✅ Afección actualizada con éxito'
-          : '⚠️ No hubo cambios en la afección',
-      });
-
-      setTimeout(() => {
-        setEditModalOpen(false);
-        setEditingPayload(null);
-      }, 1500);
+      setEditModalOpen(false);
+      setEditingPayload(null);
+      mostrarAviso(
+        'success',
+        huboChanges
+          ? 'Afección actualizada correctamente.'
+          : 'No hubo cambios en la afección.'
+      );
     } catch (err) {
       console.error('Error saving afección:', err);
       setModalResultado({
@@ -384,11 +388,7 @@ const AfeccionesAdmin = () => {
       setDescripcion('');
       setIdEspecie('');
       
-      setModalResultado({
-        abierto: true,
-        tipo: 'exito',
-        mensaje: '✅ Afección registrada con éxito',
-      });
+      mostrarAviso('success', 'Afección registrada correctamente.');
     } catch (err) {
       console.error('Error saving afección:', err);
       setModalResultado({
@@ -408,11 +408,7 @@ const AfeccionesAdmin = () => {
       const res = await api.delete(`/afecciones/${id}`, { timeout: 10000 });
       if (!(res && res.status >= 200 && res.status < 300)) throw new Error('Error al eliminar');
       setAfecciones((prev) => prev.filter((a) => (a.id_afeccion ?? a.id) !== id));
-      setModalResultado({
-        abierto: true,
-        tipo: 'exito',
-        mensaje: '✅ Afección eliminada con éxito',
-      });
+      mostrarAviso('success', 'Afección eliminada correctamente.');
     } catch (err) {
       console.error('Error deleting afección:', err);
       setModalResultado({
@@ -608,7 +604,14 @@ const AfeccionesAdmin = () => {
           </div>
         )}
 
-        {/* Modal de resultado después de guardar */}
+        <AppNotification
+          show={aviso.show}
+          message={aviso.text}
+          type={aviso.type}
+          onClose={() => setAviso({ show: false, type: 'success', text: '' })}
+        />
+
+        {/* Modal de resultado (errores) */}
         {modalResultado.abierto && (
           <div className="fixed inset-0 z-50 flex items-center justify-center">
             <div

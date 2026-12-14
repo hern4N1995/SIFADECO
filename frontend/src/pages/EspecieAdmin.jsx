@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Select from 'react-select';
 import api from 'src/services/api';
+import AppNotification from 'src/components/AppNotification';
 
 /* ------------------------------------------------------------------ */
 /*  Modal Component para confirmaciones y mensajes                   */
@@ -190,6 +191,13 @@ export default function EspecieAdmin() {
   const [esMovil, setEsMovil] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
+  // Aviso flotante para operaciones exitosas (mismo estilo que el resto del sistema)
+  const [aviso, setAviso] = useState({ show: false, type: 'success', text: '' });
+  const mostrarAviso = (type, text) => {
+    setAviso({ show: true, type, text });
+    setTimeout(() => setAviso({ show: false, type: 'success', text: '' }), 3500);
+  };
+
   const [modal, setModal] = useState({
     isOpen: false,
     type: 'confirm',
@@ -267,59 +275,32 @@ export default function EspecieAdmin() {
 
     const payload = { descripcion: form.descripcion.trim() };
 
-    setModal({
-      isOpen: true,
-      type: 'confirm',
-      action: editandoId ? 'update' : 'create',
-      title: editandoId ? 'Confirmar actualización' : 'Confirmar creación',
-      message: editandoId
-        ? '¿Deseas actualizar esta especie?'
-        : '¿Deseas crear esta especie?',
-      onConfirm: async () => {
-        try {
-          if (editandoId) {
-            await api.put(`/especies/${editandoId}`, payload);
-            setModal({
-              isOpen: true,
-              type: 'success',
-              title: '¡Actualizado!',
-              message: 'La especie se actualizó correctamente',
-              onConfirm: () => {
-                setModal({ ...modal, isOpen: false });
-                resetForm();
-                fetchEspecies();
-              },
-            });
-          } else {
-            await api.post('/especies', payload);
-            setModal({
-              isOpen: true,
-              type: 'success',
-              title: '¡Creado!',
-              message: 'La especie se creó correctamente',
-              onConfirm: () => {
-                setModal({ ...modal, isOpen: false });
-                resetForm();
-                fetchEspecies();
-              },
-            });
-          }
-        } catch (err) {
-          console.error('handleSubmit', err);
-          const msg =
-            err.response?.data?.message ||
-            err.message ||
-            'Error al guardar la especie';
-          setModal({
-            isOpen: true,
-            type: 'error',
-            title: 'Error',
-            message: msg,
-            onConfirm: () => setModal({ ...modal, isOpen: false }),
-          });
-        }
-      },
-    });
+    try {
+      if (editandoId) {
+        await api.put(`/especies/${editandoId}`, payload);
+        resetForm();
+        fetchEspecies();
+        mostrarAviso('success', 'La especie se actualizó correctamente.');
+      } else {
+        await api.post('/especies', payload);
+        resetForm();
+        fetchEspecies();
+        mostrarAviso('success', 'La especie se creó correctamente.');
+      }
+    } catch (err) {
+      console.error('handleSubmit', err);
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        'Error al guardar la especie';
+      setModal({
+        isOpen: true,
+        type: 'error',
+        title: 'Error',
+        message: msg,
+        onConfirm: () => setModal({ ...modal, isOpen: false }),
+      });
+    }
   };
 
   const iniciarEdicion = (e) => {
@@ -339,17 +320,10 @@ export default function EspecieAdmin() {
       onConfirm: async () => {
         try {
           await api.delete(`/especies/${id}`);
-          setModal({
-            isOpen: true,
-            type: 'success',
-            title: '¡Eliminado!',
-            message: 'La especie se eliminó correctamente',
-            onConfirm: () => {
-              setModal({ ...modal, isOpen: false });
-              if (editandoId === id) resetForm();
-              fetchEspecies();
-            },
-          });
+          setModal({ ...modal, isOpen: false });
+          if (editandoId === id) resetForm();
+          fetchEspecies();
+          mostrarAviso('success', 'La especie se eliminó correctamente.');
         } catch (err) {
           console.error('eliminar', err);
           const msg =
@@ -394,6 +368,12 @@ export default function EspecieAdmin() {
 
   return (
     <>
+      <AppNotification
+        show={aviso.show}
+        message={aviso.text}
+        type={aviso.type}
+        onClose={() => setAviso({ show: false, type: 'success', text: '' })}
+      />
       <ConfirmModal
         isOpen={modal.isOpen}
         type={modal.type}

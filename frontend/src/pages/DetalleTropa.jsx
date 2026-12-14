@@ -520,9 +520,11 @@ export default function DetalleTropa() {
     productor: '',
     planta: '',
     departamento: '',
+    localidad: '',
     id_titular_faena: null,
     id_productor: null,
     id_departamento: null,
+    id_localidad: null,
     id_planta: null,
   });
 
@@ -530,6 +532,7 @@ export default function DetalleTropa() {
   const [editingTropa, setEditingTropa] = useState(false);
   const [tropaEdicion, setTropaEdicion] = useState({});
   const [departamentos, setDepartamentos] = useState([]);
+  const [localidadesEdicion, setLocalidadesEdicion] = useState([]);
   const [productores, setProductores] = useState([]);
   const [titulares, setTitulares] = useState([]);
   const [plantas, setPlantas] = useState([]);
@@ -566,6 +569,7 @@ export default function DetalleTropa() {
         guia_policial: tropaInfo.guia_policial || '',
         fecha_ingreso: tropaInfo.fecha_ingreso || '',
         id_departamento: tropaInfo.id_departamento || null,
+        id_localidad: tropaInfo.id_localidad || null,
         id_planta: tropaInfo.id_planta || null,
         id_productor: tropaInfo.id_productor || null,
         id_titular_faena: tropaInfo.id_titular_faena || null,
@@ -577,6 +581,7 @@ export default function DetalleTropa() {
     tropaInfo.guia_policial,
     tropaInfo.fecha_ingreso,
     tropaInfo.id_departamento,
+    tropaInfo.id_localidad,
     tropaInfo.id_planta,
     tropaInfo.id_productor,
     tropaInfo.id_titular_faena,
@@ -598,12 +603,33 @@ export default function DetalleTropa() {
         guia_policial: tropaInfo.guia_policial || '',
         fecha_ingreso: tropaInfo.fecha_ingreso || '',
         id_departamento: tropaInfo.id_departamento || null,
+        id_localidad: tropaInfo.id_localidad || null,
         id_planta: tropaInfo.id_planta || null,
         id_productor: tropaInfo.id_productor || null,
         id_titular_faena: tropaInfo.id_titular_faena || null,
       });
     }
   }, [plantas.length, departamentos.length, productores.length, titulares.length]);
+
+  // Localidades del departamento elegido en el formulario de edición
+  useEffect(() => {
+    if (!editingTropa || !tropaEdicion.id_departamento) {
+      setLocalidadesEdicion([]);
+      return;
+    }
+    let cancelado = false;
+    api
+      .get('/localidades', { params: { id_departamento: tropaEdicion.id_departamento } })
+      .then((res) => {
+        if (!cancelado) setLocalidadesEdicion(Array.isArray(res.data) ? res.data : []);
+      })
+      .catch(() => {
+        if (!cancelado) setLocalidadesEdicion([]);
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [editingTropa, tropaEdicion.id_departamento]);
 
   // When editing.id_especie changes, reload category options for the edit form
   useEffect(() => {
@@ -825,9 +851,11 @@ export default function DetalleTropa() {
         planta: planta || '',
         productor: productor || '',
         departamento: departamento || '',
+        localidad: data.localidad || '',
         id_titular_faena: data.id_titular_faena || null,
         id_productor: data.id_productor || null,
         id_departamento: data.id_departamento || null,
+        id_localidad: data.id_localidad || null,
         id_planta: data.id_planta || null,
       };
 
@@ -1120,22 +1148,36 @@ export default function DetalleTropa() {
     loadCategorias();
   }, [especieSeleccionada]);
 
-  // Pre-cargar especie cuando hay detalles ya guardados en la BD
+  // Mantener la especie de "Cargar detalle" igual a la de los detalles guardados.
+  // Se sincroniza cada vez que cambian (no solo la primera), para que al editar
+  // la especie de la tropa el bloqueo pase a la especie nueva.
   useEffect(() => {
     if (detalle && detalle.categorias && detalle.categorias.length > 0) {
-      const primerDetalle = detalle.categorias[0];
-      const nombreEspecie = primerDetalle.especie;
-      
-      // Buscar la opción de especie que coincida
-      const especieOption = especiesOptions.find(
-        (opt) => String(opt.label).toLowerCase() === String(nombreEspecie).toLowerCase()
-      );
-      
-      if (especieOption && !especieSeleccionada) {
-        console.log('[DetalleTropa] Pre-cargando especie de detalles guardados:', especieOption);
+      const primerDetalle =
+        detalle.categorias.find((c) => Number(c.cantidad_total ?? 0) > 0) ||
+        detalle.categorias[0];
+
+      // Buscar la opción de especie que coincida (por id; por nombre como respaldo)
+      const especieOption =
+        especiesOptions.find(
+          (opt) => String(opt.value) === String(primerDetalle.id_especie)
+        ) ||
+        especiesOptions.find(
+          (opt) =>
+            String(opt.label).toLowerCase() ===
+            String(primerDetalle.especie).toLowerCase()
+        );
+
+      if (
+        especieOption &&
+        String(especieOption.value) !== String(especieSeleccionada?.value)
+      ) {
+        console.log('[DetalleTropa] Sincronizando especie con detalles guardados:', especieOption);
         setEspecieSeleccionada(especieOption);
+        setNuevoDetalle({ id_cat_especie: '', cantidad: '' });
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detalle, especiesOptions]);
 
   const resolveIdFromItem = (item) => {
@@ -1370,6 +1412,10 @@ export default function DetalleTropa() {
       especie: item.especie ?? '',
       selectedCategory: selectedObj,
       selectKey: selectKeyForThisEdit,
+      // Grupo original: los selects modifican id_especie/id_cat_especie,
+      // así que se guardan aparte para saber si cambió la categoría
+      id_especie_original: especieId ?? null,
+      id_cat_especie_original: currentCategoryStr,
     });
   };
 
@@ -1384,10 +1430,18 @@ export default function DetalleTropa() {
       selectKey: undefined,
     });
 
-  const saveEdit = async () => {
-    if (!editing.id)
-      return showToast('error', 'Elemento sin id, no se puede editar.');
+  // Una tropa tiene una sola especie: al editar, la especie solo se puede cambiar
+  // si la categoría editada es la única con animales cargados.
+  const especieEditable = !detalle.categorias.some(
+    (c) =>
+      Number(c.cantidad_total ?? 0) > 0 &&
+      !(
+        String(c.id_especie) === String(editing.id_especie_original) &&
+        String(c.id_cat_especie) === String(editing.id_cat_especie_original)
+      )
+  );
 
+  const saveEdit = async () => {
     const selectedOpt =
       editing.selectedCategory && editing.selectedCategory.value
         ? editing.selectedCategory
@@ -1399,338 +1453,60 @@ export default function DetalleTropa() {
           );
 
     const newCat = selectedOpt ? selectedOpt.value : undefined;
+    const newEspecieId = editing.id_especie;
     const newCantidad = Number(editing.remanente || 0);
 
+    const origCat = editing.id_cat_especie_original;
+    const origEspecieId =
+      editing.id_especie_original ??
+      detalle.categorias.find(
+        (categoria) =>
+          String(categoria.id_cat_especie) === String(origCat) &&
+          (!editing.especie || String(categoria.especie) === String(editing.especie))
+      )?.id_especie;
+
+    if (origEspecieId == null || !origCat) {
+      showToast('error', 'No se pudo identificar la especie de la categoría.');
+      return;
+    }
+    if (newEspecieId == null || newCat === undefined || newCat === '') {
+      showToast('error', 'Seleccione especie y categoría.');
+      return;
+    }
+
+    const cambiaGrupo =
+      String(newEspecieId) !== String(origEspecieId) ||
+      String(newCat) !== String(origCat);
+
+    // El backend ajusta la cantidad pendiente del grupo o, si cambió la
+    // especie/categoría, mueve los animales pendientes al nuevo grupo.
+    const payload = { remanente: newCantidad };
+    if (cambiaGrupo) {
+      payload.id_especie_nuevo = Number(newEspecieId);
+      payload.id_cat_especie_nuevo = Number(newCat);
+    }
+
     try {
-      if (
-        newCat !== undefined &&
-        String(newCat) === String(editing.id_cat_especie)
-      ) {
-        const especieId =
-          editing.id_especie ??
-          detalle.categorias.find(
-            (categoria) =>
-              String(categoria.id_cat_especie) === String(newCat) &&
-              (!editing.especie ||
-                String(categoria.especie) === String(editing.especie))
-          )?.id_especie;
-
-        if (especieId == null) {
-          showToast('error', 'No se pudo identificar la especie de la categoría.');
-          return;
-        }
-
-        try {
-          await api.patch(
-            `/tropas/tropa-detalle/grupo/${id}/${especieId}/${newCat}`,
-            { remanente: newCantidad },
-            { headers: getTokenHeaders() }
-          );
-          showToast('success', 'Cantidad actualizada.');
-          cancelEdit();
-          await fetchDetalleAgrupado();
-          return;
-        } catch (eUpdate) {
-          console.error(
-            'No se pudo actualizar el total de la categoría',
-            eUpdate
-          );
-          showToast(
-            'error',
-            eUpdate?.response?.data?.error ||
-              'No se pudo actualizar la cantidad de la categoría.'
-          );
-          return;
-        }
-      }
-
-      const original =
-        detalle.categorias.find((c) => {
-          // direct ids on the grouped row
-          const ids = [c.id_tropa_detalle, c.id, c.id_detalle].map((v) =>
-            v == null ? null : String(v)
-          );
-          if (ids.includes(String(editing.id))) return true;
-
-          // or any rawRows within the grouped row may contain the id
-          if (Array.isArray(c.rawRows)) {
-            for (const rr of c.rawRows) {
-              const rrIds = [
-                rr.id_tropa_detalle,
-                rr.id,
-                rr.id_detalle,
-                rr.id_tropa_detalle_id,
-              ].map((v) => (v == null ? null : String(v)));
-              if (rrIds.includes(String(editing.id))) return true;
-            }
-          }
-
-          return false;
-        }) || null;
-
-      // If we didn't find an original in the grouped detalle, try to
-      // fetch the non-aggregated detalle rows and look for a matching
-      // underlying record. This handles the case where the UI shows
-      // aggregated/grouped rows without exposing the underlying ids.
-      let originalFound = original;
-      let effectiveEditingId = String(editing.id);
-      if (!originalFound) {
-        try {
-          console.warn(
-            '[DetalleTropa] original not found — fetching raw detalle'
-          );
-          const rawRes = await api.get(`/tropas/${id}/detalle`, {
-            headers: getTokenHeaders(),
-          });
-          const rawRows = Array.isArray(rawRes.data)
-            ? rawRes.data
-            : rawRes.data?.detalle ?? [];
-          // Try to find a row by matching common category id properties
-          const candidate =
-            rawRows.find((r) => {
-              const catVals = [
-                r.id_cat_especie,
-                r.id_cat,
-                r.id_categoria,
-                r.categoria_id,
-              ].map((v) => (v == null ? null : String(v)));
-              if (catVals.includes(String(editing.id))) return true;
-              if (catVals.includes(String(editing.id_cat_especie))) return true;
-              // also try matching by any id fields if editing.id looks numeric
-              const idVals = [r.id_tropa_detalle, r.id, r.id_detalle].map((v) =>
-                v == null ? null : String(v)
-              );
-              if (idVals.includes(String(editing.id))) return true;
-              return false;
-            }) || null;
-
-          if (candidate) {
-            // set the effective editing id to the underlying record id
-            effectiveEditingId = String(
-              candidate.id_tropa_detalle ??
-                candidate.id ??
-                candidate.id_detalle ??
-                editing.id
-            );
-            originalFound = candidate;
-            console.log(
-              '[DetalleTropa] Found underlying candidate for edit:',
-              effectiveEditingId,
-              candidate
-            );
-          } else {
-            console.warn(
-              '[DetalleTropa] No underlying candidate found in /detalle'
-            );
-          }
-        } catch (eRaw) {
-          console.warn(
-            '[DetalleTropa] Error fetching /tropas/:id/detalle fallback',
-            eRaw?.message || eRaw
-          );
-        }
-      }
-
-      if (!originalFound)
-        return showToast(
-          'error',
-          'No se encontró el registro original para editar.'
-        );
-
-      const originalEspecieId =
-        originalFound?.id_especie ?? originalFound?.especie_id ?? null;
-      const newEspecieId = editing.id_especie ?? originalEspecieId ?? null;
-
-      const especieChanged =
-        newEspecieId != null &&
-        originalEspecieId != null &&
-        String(newEspecieId) !== String(originalEspecieId);
-      const categoriaChanged =
-        newCat !== undefined &&
-        String(newCat) !==
-          String(originalFound.id_cat_especie ?? originalFound.id_cat ?? '');
-
-      if (especieChanged) {
-        try {
-          await api.delete(`/tropas/tropa-detalle/${effectiveEditingId}`, {
-            headers: getTokenHeaders(),
-          });
-        } catch (eDel) {
-          console.error(
-            'No se pudo eliminar detalle para cambio de especie',
-            eDel
-          );
-          return showToast(
-            'error',
-            'No se pudo cambiar la especie (error al eliminar registro antiguo).'
-          );
-        }
-
-        const createPayload = [
-          {
-            id_especie: Number(newEspecieId),
-            id_cat_especie: Number(newCat),
-            cantidad: Number(newCantidad),
-          },
-        ];
-        try {
-          await api.post(`/tropas/${id}/detalle`, createPayload, {
-            headers: getTokenHeaders(),
-          });
-          showToast('success', 'Especie y cantidad actualizadas.');
-          cancelEdit();
-          await fetchDetalleAgrupado();
-          return;
-        } catch (eCreate) {
-          console.error(
-            'Error creando nuevo detalle tras cambio de especie',
-            eCreate
-          );
-          return showToast(
-            'error',
-            'No se pudo crear el nuevo detalle con la especie seleccionada.'
-          );
-        }
-      }
-
-      if (categoriaChanged) {
-        const destino =
-          detalle.categorias.find((c) => {
-            const sameCat =
-              String(c.id_cat_especie ?? c.id_cat ?? c.id) === String(newCat);
-            const sameEspecie =
-              (c.id_especie ?? c.especie_id ?? newEspecieId) != null
-                ? String(c.id_especie ?? c.especie_id ?? '') ===
-                  String(newEspecieId)
-                : true;
-            const isSameRow = [c.id_tropa_detalle, c.id, c.id_detalle]
-              .map((v) => (v == null ? null : String(v)))
-              .includes(String(editing.id));
-            return sameCat && sameEspecie && !isSameRow;
-          }) || null;
-
-        if (destino) {
-          try {
-            await api.patch(
-              `/tropas/tropa-detalle/${
-                destino.id_tropa_detalle ?? destino.id ?? destino.id_detalle
-              }`,
-              { cantidad: Number(newCantidad) },
-              { headers: getTokenHeaders() }
-            );
-          } catch (eUpd) {
-            try {
-              await api.put(
-                `/tropas/tropa-detalle/${
-                  destino.id_tropa_detalle ?? destino.id ?? destino.id_detalle
-                }`,
-                { cantidad: Number(newCantidad) },
-                { headers: getTokenHeaders() }
-              );
-            } catch (ePut) {
-              console.error('No se pudo actualizar fila destino', eUpd, ePut);
-              return showToast(
-                'error',
-                'No se pudo actualizar la categoría destino.'
-              );
-            }
-          }
-
-          try {
-            await api.delete(`/tropas/tropa-detalle/${effectiveEditingId}`, {
-              headers: getTokenHeaders(),
-            });
-          } catch (eDel) {
-            console.error(
-              'No se pudo eliminar fila original tras mover cantidad',
-              eDel
-            );
-          }
-
-          showToast(
-            'success',
-            'Categoría reemplazada (se reemplazó cantidad en la categoría destino).'
-          );
-          cancelEdit();
-          await fetchDetalleAgrupado();
-          return;
-        } else {
-          const payload = {
-            id_cat_especie: newCat,
-            cantidad: Number(newCantidad),
-          };
-          try {
-            await api.patch(
-              `/tropas/tropa-detalle/${effectiveEditingId}`,
-              payload,
-              {
-                headers: getTokenHeaders(),
-              }
-            );
-            showToast('success', 'Detalle actualizado.');
-            cancelEdit();
-            await fetchDetalleAgrupado();
-            return;
-          } catch (ePatch) {
-            try {
-              await api.put(
-                `/tropas/tropa-detalle/${effectiveEditingId}`,
-                payload,
-                {
-                  headers: getTokenHeaders(),
-                }
-              );
-              showToast('success', 'Detalle actualizado.');
-              cancelEdit();
-              await fetchDetalleAgrupado();
-              return;
-            } catch (ePut) {
-              console.error('PUT también falló', ePut);
-              showToast('error', 'No se pudo actualizar el detalle.');
-              return;
-            }
-          }
-        }
-      }
-
-      // only cantidad changed
-      {
-        const payload = { cantidad: Number(newCantidad) };
-        try {
-          await api.patch(
-            `/tropas/tropa-detalle/${effectiveEditingId}`,
-            payload,
-            {
-              headers: getTokenHeaders(),
-            }
-          );
-          showToast('success', 'Cantidad actualizada.');
-          cancelEdit();
-          await fetchDetalleAgrupado();
-          return;
-        } catch (ePatch) {
-          try {
-            await api.put(
-              `/tropas/tropa-detalle/${effectiveEditingId}`,
-              payload,
-              {
-                headers: getTokenHeaders(),
-              }
-            );
-            showToast('success', 'Cantidad actualizada.');
-            cancelEdit();
-            await fetchDetalleAgrupado();
-            return;
-          } catch (ePut) {
-            console.error('PUT también falló', ePut);
-            showToast('error', 'No se pudo actualizar la cantidad.');
-            return;
-          }
-        }
-      }
+      const res = await api.patch(
+        `/tropas/tropa-detalle/grupo/${id}/${origEspecieId}/${origCat}`,
+        payload,
+        { headers: getTokenHeaders() }
+      );
+      showToast(
+        'success',
+        res?.data?.message || (cambiaGrupo ? 'Categoría actualizada.' : 'Cantidad actualizada.')
+      );
+      cancelEdit();
+      await fetchDetalleAgrupado();
     } catch (e) {
       console.error('saveEdit error', e);
-      showToast('error', 'Error procesando la edición.');
+      showToast(
+        'error',
+        e?.response?.data?.error ||
+          (cambiaGrupo
+            ? 'No se pudo cambiar la categoría.'
+            : 'No se pudo actualizar la cantidad de la categoría.')
+      );
     }
   };
 
@@ -2233,6 +2009,8 @@ export default function DetalleTropa() {
         id_titular_faena: tropaEdicion.id_titular_faena,
         id_productor: tropaEdicion.id_productor,
         id_departamento: tropaEdicion.id_departamento,
+        // null quita la localidad (el backend la deja vacía)
+        id_localidad: tropaEdicion.id_localidad || null,
         id_planta: tropaEdicion.id_planta,
       };
 
@@ -2378,16 +2156,63 @@ export default function DetalleTropa() {
                       : null
                   }
                   onChange={(opt) =>
-                    setTropaEdicion((prev) => ({
-                      ...prev,
-                      id_departamento: opt?.value || null,
-                    }))
+                    setTropaEdicion((prev) => {
+                      const nuevoDepto = opt?.value || null;
+                      // Al cambiar de departamento la localidad anterior deja de ser válida
+                      const mismoDepto = String(nuevoDepto) === String(prev.id_departamento);
+                      return {
+                        ...prev,
+                        id_departamento: nuevoDepto,
+                        id_localidad: mismoDepto ? prev.id_localidad : null,
+                      };
+                    })
                   }
                   options={departamentos.map((d) => ({
                     value: d.id,
                     label: d.nombre,
                   }))}
                   placeholder="— Seleccionar departamento —"
+                />
+              </div>
+
+              <div className="flex flex-col">
+                <label className="font-semibold text-gray-700 text-sm mb-0.5">
+                  Localidad <span className="font-normal text-gray-500">(opcional)</span>
+                </label>
+                <SelectField
+                  label=""
+                  value={
+                    tropaEdicion.id_localidad
+                      ? {
+                          value: tropaEdicion.id_localidad,
+                          label:
+                            localidadesEdicion.find(
+                              (l) => String(l.id) === String(tropaEdicion.id_localidad)
+                            )?.nombre ||
+                            tropaInfo.localidad ||
+                            '',
+                        }
+                      : null
+                  }
+                  onChange={(opt) =>
+                    setTropaEdicion((prev) => ({
+                      ...prev,
+                      id_localidad: opt?.value || null,
+                    }))
+                  }
+                  options={localidadesEdicion.map((l) => ({
+                    value: l.id,
+                    label: l.nombre,
+                  }))}
+                  placeholder={
+                    tropaEdicion.id_departamento
+                      ? localidadesEdicion.length
+                        ? 'Seleccione una localidad (opcional)'
+                        : 'No hay localidades para este departamento'
+                      : 'Primero seleccione un departamento'
+                  }
+                  isDisabled={!tropaEdicion.id_departamento}
+                  isClearable
                 />
               </div>
 
@@ -2574,6 +2399,19 @@ export default function DetalleTropa() {
                   className={INPUT_BASE_CLASS}
                 />
               </div>
+              {tropaInfo.localidad && (
+                <div className="bg-white rounded-xl shadow-md p-4">
+                  <label className="block text-sm font-semibold text-gray-600 mb-1">
+                    Localidad
+                  </label>
+                  <input
+                    type="text"
+                    value={tropaInfo.localidad}
+                    disabled
+                    className={INPUT_BASE_CLASS}
+                  />
+                </div>
+              )}
               <div className="bg-white rounded-xl shadow-md p-4">
                 <label className="block text-sm font-semibold text-gray-600 mb-1">
                   Guía Policial
@@ -2708,7 +2546,13 @@ export default function DetalleTropa() {
                                   options={especiesOptions}
                                   placeholder="— Seleccionar especie —"
                                   isClearable={false}
+                                  isDisabled={!especieEditable}
                                 />
+                                {!especieEditable && (
+                                  <p className="text-xs text-gray-500 -mt-1">
+                                    🔒 La tropa tiene otras categorías cargadas; solo se puede cambiar la categoría.
+                                  </p>
+                                )}
                                 <SelectField
                                   label="Categoría"
                                   selectKey={editing.selectKey}
@@ -2828,7 +2672,13 @@ export default function DetalleTropa() {
                                             options={especiesOptions}
                                             placeholder="— Seleccionar especie —"
                                             isClearable={false}
+                                            isDisabled={!especieEditable}
                                           />
+                                          {!especieEditable && (
+                                            <p className="text-xs text-gray-500">
+                                              🔒 La tropa tiene otras categorías cargadas; solo se puede cambiar la categoría.
+                                            </p>
+                                          )}
                                           <SelectField
                                             selectKey={editing.selectKey}
                                             value={

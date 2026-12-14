@@ -78,6 +78,7 @@ export default function Sidebar() {
         { to: '/admin/usuarios', label: 'Usuarios' },
         { to: '/admin/provincias', label: 'Provincias' },
         { to: '/admin/departamentos', label: 'Departamentos' },
+        { to: '/admin/localidades', label: 'Localidades' },
         { to: '/admin/titulares', label: 'Titulares' },
         { to: '/admin/plantas', label: 'Plantas' },
         { to: '/admin/productores', label: 'Productores' },

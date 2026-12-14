@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import AppNotification from 'src/components/AppNotification';
 import DetalleFaenaForm from '../components/DetalleFaenaForm';
 import { formatDateForAPI } from '../utils/dateFormatter';
 
@@ -13,6 +14,13 @@ const DetableFaenaPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
+
+  // Aviso flotante (mismo estilo que el resto del sistema); se cierra solo
+  const [aviso, setAviso] = useState({ show: false, type: 'success', text: '' });
+  const mostrarAviso = (type, text) => {
+    setAviso({ show: true, type, text });
+    setTimeout(() => setAviso({ show: false, type: 'success', text: '' }), 3500);
+  };
 
   // Función para formatear fecha evitando desfase de zona horaria
   const formatDate = (f) => {
@@ -148,7 +156,7 @@ const DetableFaenaPage = () => {
 
   const handleSubmit = async (datos) => {
     if (!faena?.id_tropa) {
-      alert('❌ No se pudo obtener el ID de la tropa');
+      mostrarAviso('error', 'No se pudo obtener el ID de la tropa.');
       return;
     }
 
@@ -165,7 +173,7 @@ const DetableFaenaPage = () => {
     };
 
     if (!payload.categorias.length) {
-      alert('⚠️ Debes ingresar al menos una categoría con cantidad');
+      mostrarAviso('error', 'Debes ingresar al menos una categoría con cantidad.');
       return;
     }
 
@@ -175,7 +183,7 @@ const DetableFaenaPage = () => {
       const res = await api.post('/faena/registrar', payload);
 
       console.log('[DetalleFaenaPage] Respuesta exitosa:', res.data);
-      alert('✅ Faena registrada correctamente');
+      mostrarAviso('success', 'Faena registrada correctamente.');
 
       setResumen({
         id_faena: res.data.id_faena,
@@ -189,28 +197,34 @@ const DetableFaenaPage = () => {
       console.error('[DetalleFaenaPage] Error al guardar faena:', err);
 
       if (err.response?.status === 401) {
-        alert('⚠️ Sesión expirada. Volvé a iniciar sesión.');
-        navigate('/login');
+        mostrarAviso('error', 'Sesión expirada. Volvé a iniciar sesión.');
+        setTimeout(() => navigate('/login'), 2000);
         return;
       }
 
       if (err.response?.status === 403) {
-        alert('🚫 No tenés permisos para registrar faenas');
+        mostrarAviso('error', 'No tenés permisos para registrar faenas.');
         return;
       }
 
       if (err.response?.status === 400) {
         const errorMsg = err.response?.data?.error || 'Datos inválidos';
-        alert(`❌ Error: ${errorMsg}`);
+        mostrarAviso('error', errorMsg);
         return;
       }
 
-      alert('❌ No se pudo guardar la faena. Intenta de nuevo.');
+      mostrarAviso('error', 'No se pudo guardar la faena. Intenta de nuevo.');
     }
   };
 
   return (
     <div className="min-h-screen bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+      <AppNotification
+        show={aviso.show}
+        message={aviso.text}
+        type={aviso.type}
+        onClose={() => setAviso({ show: false, type: 'success', text: '' })}
+      />
       <div className="max-w-5xl mx-auto">
         <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 text-center mb-8">
           Faena

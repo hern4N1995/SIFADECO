@@ -18,6 +18,7 @@ import TitularAdmin from './pages/TitularAdmin.jsx';
 import AgregarUsuarioPage from './pages/AgregarUsuarioPage.jsx';
 import PrivateRoute from './components/PrivateRoute.jsx';
 import DepartamentoAdmin from './pages/DepartamentoAdmin.jsx';
+import LocalidadAdmin from './pages/LocalidadAdmin.jsx';
 import PlantaAdmin from './pages/PlantaAdmin.jsx';
 import ProductorAdmin from './pages/ProductorAdmin.jsx';
 import DecomisoPage from './pages/DecomisoPage.jsx';
@@ -194,6 +195,14 @@ function App() {
             element={
               <PrivateRoute allowedRoles={[1, 2]}>
                 <DepartamentoAdmin />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="admin/localidades"
+            element={
+              <PrivateRoute allowedRoles={[1, 2]}>
+                <LocalidadAdmin />
               </PrivateRoute>
             }
           />

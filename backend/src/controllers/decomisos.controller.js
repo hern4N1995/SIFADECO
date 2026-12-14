@@ -113,6 +113,7 @@ const listarDecomisos = async (req, res) => {
       hasta = '',
       id_afeccion = '',
       destino_decomiso = '',
+      id_localidad = '',
     } = req.query;
 
     const limit = Number(req.query.limit || 500) || 500;
@@ -154,11 +155,16 @@ const listarDecomisos = async (req, res) => {
       params.push(destino_decomiso);
     }
 
+    if (String(id_localidad).trim()) {
+      conditions.push(`t.id_localidad = $${params.length + 1}`);
+      params.push(Number(id_localidad));
+    }
+
     params.push(limit);
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const query = `
-      SELECT 
+      SELECT
         d.id_decomiso,
         d.fecha_decomiso,
         f.id_faena,

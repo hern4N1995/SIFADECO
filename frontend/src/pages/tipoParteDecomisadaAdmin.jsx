@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Select from 'react-select';
 import api from 'src/services/api';
+import AppNotification from 'src/components/AppNotification';
 
 /* ------------------------------------------------------------------ */
 /*  Modal Component para confirmaciones y mensajes                   */
@@ -195,6 +196,13 @@ export default function TipoParteDecomisadaAdmin() {
   const [esMovil, setEsMovil] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
+  // Aviso flotante para operaciones exitosas (mismo estilo que el resto del sistema)
+  const [aviso, setAviso] = useState({ show: false, type: 'success', text: '' });
+  const mostrarAviso = (type, text) => {
+    setAviso({ show: true, type, text });
+    setTimeout(() => setAviso({ show: false, type: 'success', text: '' }), 3500);
+  };
+
   const [modal, setModal] = useState({
     isOpen: false,
     type: 'confirm',
@@ -275,59 +283,32 @@ export default function TipoParteDecomisadaAdmin() {
       estado: form.estado === 'Activo',
     };
 
-    setModal({
-      isOpen: true,
-      type: 'confirm',
-      action: editandoId ? 'update' : 'create',
-      title: editandoId ? 'Confirmar actualización' : 'Confirmar creación',
-      message: editandoId
-        ? '¿Deseas actualizar este tipo?'
-        : '¿Deseas crear este tipo?',
-      onConfirm: async () => {
-        try {
-          if (editandoId) {
-            await api.put(`/tipos-parte-deco/${editandoId}`, payload);
-            setModal({
-              isOpen: true,
-              type: 'success',
-              title: '¡Actualizado!',
-              message: 'El tipo se actualizó correctamente',
-              onConfirm: () => {
-                setModal({ ...modal, isOpen: false });
-                resetForm();
-                loadTipos();
-              },
-            });
-          } else {
-            await api.post('/tipos-parte-deco', payload);
-            setModal({
-              isOpen: true,
-              type: 'success',
-              title: '¡Creado!',
-              message: 'El tipo se creó correctamente',
-              onConfirm: () => {
-                setModal({ ...modal, isOpen: false });
-                resetForm();
-                loadTipos();
-              },
-            });
-          }
-        } catch (err) {
-          console.error('handleSubmit', err);
-          const msg =
-            err.response?.data?.message ||
-            err.message ||
-            'Error al guardar el tipo';
-          setModal({
-            isOpen: true,
-            type: 'error',
-            title: 'Error',
-            message: msg,
-            onConfirm: () => setModal({ ...modal, isOpen: false }),
-          });
-        }
-      },
-    });
+    try {
+      if (editandoId) {
+        await api.put(`/tipos-parte-deco/${editandoId}`, payload);
+        resetForm();
+        loadTipos();
+        mostrarAviso('success', 'El tipo se actualizó correctamente.');
+      } else {
+        await api.post('/tipos-parte-deco', payload);
+        resetForm();
+        loadTipos();
+        mostrarAviso('success', 'El tipo se creó correctamente.');
+      }
+    } catch (err) {
+      console.error('handleSubmit', err);
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        'Error al guardar el tipo';
+      setModal({
+        isOpen: true,
+        type: 'error',
+        title: 'Error',
+        message: msg,
+        onConfirm: () => setModal({ ...modal, isOpen: false }),
+      });
+    }
   };
 
   const iniciarEdicion = (t) => {
@@ -350,17 +331,10 @@ export default function TipoParteDecomisadaAdmin() {
       onConfirm: async () => {
         try {
           await api.delete(`/tipos-parte-deco/${id}`);
-          setModal({
-            isOpen: true,
-            type: 'success',
-            title: '¡Eliminado!',
-            message: 'El tipo se eliminó correctamente',
-            onConfirm: () => {
-              setModal({ ...modal, isOpen: false });
-              if (editandoId === id) resetForm();
-              loadTipos();
-            },
-          });
+          setModal({ ...modal, isOpen: false });
+          if (editandoId === id) resetForm();
+          loadTipos();
+          mostrarAviso('success', 'El tipo se eliminó correctamente.');
         } catch (err) {
           console.error('eliminar', err);
           const msg =
@@ -405,6 +379,12 @@ export default function TipoParteDecomisadaAdmin() {
 
   return (
     <>
+      <AppNotification
+        show={aviso.show}
+        message={aviso.text}
+        type={aviso.type}
+        onClose={() => setAviso({ show: false, type: 'success', text: '' })}
+      />
       <ConfirmModal
         isOpen={modal.isOpen}
         type={modal.type}

@@ -130,9 +130,11 @@ export default function InormeDecomisosPage() {
   const [idPlanta, setIdPlanta] = useState('');
   const [idAfeccion, setIdAfeccion] = useState('');
   const [destinoDecomiso, setDestinoDecomiso] = useState('');
+  const [idLocalidad, setIdLocalidad] = useState('');
 
   const [plantas, setPlantas] = useState([]);
   const [afecciones, setAfecciones] = useState([]);
+  const [localidades, setLocalidades] = useState([]);
   const [destinos, setDestinos] = useState([]);
 
   const [user, setUser] = useState(null);
@@ -155,9 +157,11 @@ export default function InormeDecomisosPage() {
     let mounted = true;
     (async () => {
       try {
-        const [plantRes, afecRes] = await Promise.all([
+        const [plantRes, afecRes, locRes] = await Promise.all([
           api.get('/plantas'),
           api.get('/afecciones'),
+          // Si falla, el informe funciona igual sin el filtro de localidad
+          api.get('/localidades').catch(() => ({ data: [] })),
         ]);
         if (!mounted) return;
 
@@ -183,6 +187,7 @@ export default function InormeDecomisosPage() {
 
         setPlantas(plantRes.data || []);
         setAfecciones(afecRes.data || []);
+        setLocalidades(Array.isArray(locRes.data) ? locRes.data : []);
 
         // Extraer destinos únicos de decomisos
         const destModulos = new Set();
@@ -220,6 +225,7 @@ export default function InormeDecomisosPage() {
 
       if (idAfeccion && idAfeccion !== '') params.id_afeccion = idAfeccion;
       if (destinoDecomiso && destinoDecomiso !== '') params.destino_decomiso = destinoDecomiso;
+      if (idLocalidad && idLocalidad !== '') params.id_localidad = idLocalidad;
 
       // Usar planta seleccionada o la del usuario si no es admin
       let plantaAFiltrar = idPlanta;
@@ -274,13 +280,14 @@ export default function InormeDecomisosPage() {
     if (initialLoad || !user) return;
     console.log('[InormeDecomisosPage] Disparando fetchData por cambio de filtros');
     fetchData();
-  }, [desde, hasta, idPlanta, idAfeccion, destinoDecomiso]);
+  }, [desde, hasta, idPlanta, idAfeccion, destinoDecomiso, idLocalidad]);
 
   const resetearFiltros = () => {
     setDesde('');
     setHasta('');
     setIdAfeccion('');
     setDestinoDecomiso('');
+    setIdLocalidad('');
 
     if (esAdmin(user?.rol)) {
       setIdPlanta('');
@@ -463,7 +470,7 @@ export default function InormeDecomisosPage() {
 
         {/* Filtros */}
         <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 mb-6 no-print">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {/* Fechas */}
             <div className="flex flex-col">
               <label className="mb-2 font-semibold text-gray-700 text-sm">Desde</label>
@@ -529,6 +536,28 @@ export default function InormeDecomisosPage() {
                 })),
               ]}
               placeholder="Seleccione destino"
+            />
+
+            {/* Localidad */}
+            <SelectField
+              label="Localidad"
+              value={{
+                value: idLocalidad,
+                label:
+                  idLocalidad === ''
+                    ? 'Todas'
+                    : localidades.find((l) => String(l.id) === String(idLocalidad))?.nombre ||
+                      'Seleccione localidad',
+              }}
+              onChange={(option) => setIdLocalidad(option?.value ? String(option.value) : '')}
+              options={[
+                { value: '', label: 'Todas' },
+                ...localidades.map((l) => ({
+                  value: String(l.id),
+                  label: `${l.nombre} (${l.departamento}, ${l.provincia})`,
+                })),
+              ]}
+              placeholder="Seleccione localidad"
             />
 
             {/* Planta */}
@@ -654,6 +683,13 @@ export default function InormeDecomisosPage() {
                 {desde && hasta
                   ? `${new Date(desde + 'T00:00:00').toLocaleDateString('es-AR')} - ${new Date(hasta + 'T00:00:00').toLocaleDateString('es-AR')}`
                   : 'Sin filtro'}
+              </div>
+              <div>
+                <span className="font-semibold">Localidad:</span>{' '}
+                {idLocalidad
+                  ? localidades.find((l) => String(l.id) === String(idLocalidad))?.nombre ||
+                    'No encontrada'
+                  : 'Todas'}
               </div>
             </div>
           </div>
