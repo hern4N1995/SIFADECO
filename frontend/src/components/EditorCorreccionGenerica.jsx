@@ -4,6 +4,7 @@
 // Los campos y desplegables vienen del backend. Solo superadmin.
 import { useEffect, useState } from 'react';
 import api from '../services/api.js';
+import AppNotification from './AppNotification';
 
 const MOTIVO_MIN = 10;
 
@@ -35,6 +36,12 @@ export default function EditorCorreccionGenerica({ clave }) {
   const [motivo, setMotivo] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState(null);
+
+  useEffect(() => {
+    if (mensaje?.tipo !== 'ok') return;
+    const t = setTimeout(() => setMensaje(null), 3500);
+    return () => clearTimeout(t);
+  }, [mensaje]);
 
   // Al cambiar de tipo, limpiar la selección
   useEffect(() => {
@@ -143,15 +150,12 @@ export default function EditorCorreccionGenerica({ clave }) {
 
   return (
     <div>
-      {mensaje && (
-        <div
-          className={`mb-4 rounded-lg px-4 py-3 ${
-            mensaje.tipo === 'ok' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'
-          }`}
-        >
-          {mensaje.texto}
-        </div>
-      )}
+      <AppNotification
+        show={Boolean(mensaje)}
+        message={mensaje?.texto}
+        type={mensaje?.tipo === 'ok' ? 'success' : 'error'}
+        onClose={() => setMensaje(null)}
+      />
 
       <form onSubmit={buscar} className="bg-white rounded-2xl shadow border border-gray-100 p-4 flex gap-3 mb-6">
         <input

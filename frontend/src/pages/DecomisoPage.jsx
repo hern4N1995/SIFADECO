@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Select from 'react-select';
 import api from '../services/api';
+import AppNotification from 'src/components/AppNotification';
 import { formatDateForInput, formatDateFromDB } from '../utils/dateFormatter';
 
 /* Visual constants */
@@ -1047,6 +1048,12 @@ export default function DecomisoPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 px-4 sm:py-8 py-6">
+      <AppNotification
+        show={Boolean(toast)}
+        message={toast?.text}
+        type={toast?.type}
+        onClose={() => setToast(null)}
+      />
       <div className="max-w-5xl mx-auto">
         <h1 className="text-2xl md:text-3xl font-extrabold text-slate-800 text-center mb-8">
           🧾 Registrar Decomisos

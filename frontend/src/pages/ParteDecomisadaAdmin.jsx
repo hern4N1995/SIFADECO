@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Select from 'react-select';
 import api from 'src/services/api';
+import AppNotification from 'src/components/AppNotification';
 
 /* ------------------------------------------------------------------ */
 /*  Modal Component para confirmaciones y mensajes                   */
@@ -199,6 +200,13 @@ export default function ParteDecomisadaAdmin() {
   const [esMovil, setEsMovil] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
+  // Aviso flotante para operaciones exitosas (mismo estilo que el resto del sistema)
+  const [aviso, setAviso] = useState({ show: false, type: 'success', text: '' });
+  const mostrarAviso = (type, text) => {
+    setAviso({ show: true, type, text });
+    setTimeout(() => setAviso({ show: false, type: 'success', text: '' }), 3500);
+  };
+
   const [modal, setModal] = useState({
     isOpen: false,
     type: 'confirm',
@@ -286,59 +294,32 @@ export default function ParteDecomisadaAdmin() {
       estado: form.estado === 'Activo',
     };
 
-    setModal({
-      isOpen: true,
-      type: 'confirm',
-      action: editandoId ? 'update' : 'create',
-      title: editandoId ? 'Confirmar actualización' : 'Confirmar creación',
-      message: editandoId
-        ? '¿Deseas actualizar esta parte decomisada?'
-        : '¿Deseas crear esta parte decomisada?',
-      onConfirm: async () => {
-        try {
-          if (editandoId) {
-            await api.put(`/partes-decomisadas/${editandoId}`, payload);
-            setModal({
-              isOpen: true,
-              type: 'success',
-              title: '¡Actualizado!',
-              message: 'La parte decomisada se actualizó correctamente',
-              onConfirm: () => {
-                setModal({ ...modal, isOpen: false });
-                resetForm();
-                loadList();
-              },
-            });
-          } else {
-            await api.post('/partes-decomisadas', payload);
-            setModal({
-              isOpen: true,
-              type: 'success',
-              title: '¡Creado!',
-              message: 'La parte decomisada se creó correctamente',
-              onConfirm: () => {
-                setModal({ ...modal, isOpen: false });
-                resetForm();
-                loadList();
-              },
-            });
-          }
-        } catch (err) {
-          console.error('handleSubmit', err);
-          const msg =
-            err.response?.data?.message ||
-            err.message ||
-            'Error al guardar la parte decomisada';
-          setModal({
-            isOpen: true,
-            type: 'error',
-            title: 'Error',
-            message: msg,
-            onConfirm: () => setModal({ ...modal, isOpen: false }),
-          });
-        }
-      },
-    });
+    try {
+      if (editandoId) {
+        await api.put(`/partes-decomisadas/${editandoId}`, payload);
+        resetForm();
+        loadList();
+        mostrarAviso('success', 'La parte decomisada se actualizó correctamente.');
+      } else {
+        await api.post('/partes-decomisadas', payload);
+        resetForm();
+        loadList();
+        mostrarAviso('success', 'La parte decomisada se creó correctamente.');
+      }
+    } catch (err) {
+      console.error('handleSubmit', err);
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        'Error al guardar la parte decomisada';
+      setModal({
+        isOpen: true,
+        type: 'error',
+        title: 'Error',
+        message: msg,
+        onConfirm: () => setModal({ ...modal, isOpen: false }),
+      });
+    }
   };
 
   const iniciarEdicion = (p) => {
@@ -363,17 +344,10 @@ export default function ParteDecomisadaAdmin() {
       onConfirm: async () => {
         try {
           await api.delete(`/partes-decomisadas/${id}`);
-          setModal({
-            isOpen: true,
-            type: 'success',
-            title: '¡Eliminado!',
-            message: 'La parte decomisada se eliminó correctamente',
-            onConfirm: () => {
-              setModal({ ...modal, isOpen: false });
-              if (editandoId === id) resetForm();
-              loadList();
-            },
-          });
+          setModal({ ...modal, isOpen: false });
+          if (editandoId === id) resetForm();
+          loadList();
+          mostrarAviso('success', 'La parte decomisada se eliminó correctamente.');
         } catch (err) {
           console.error('eliminar', err);
           const msg =
@@ -422,6 +396,12 @@ export default function ParteDecomisadaAdmin() {
 
   return (
     <>
+      <AppNotification
+        show={aviso.show}
+        message={aviso.text}
+        type={aviso.type}
+        onClose={() => setAviso({ show: false, type: 'success', text: '' })}
+      />
       <ConfirmModal
         isOpen={modal.isOpen}
         type={modal.type}

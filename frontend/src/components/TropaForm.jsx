@@ -1351,17 +1351,12 @@ export default function TropaForm({ onCreated }) {
           </div>
 
           <div className="flex flex-col">
-            <div className="flex justify-between items-center mb-0.5">
+            {/* Sin botón "Agregar +": los departamentos se administran desde Administración > Departamentos.
+                min-h mantiene la alineación con los campos vecinos que sí tienen botón. */}
+            <div className="flex justify-between items-center mb-0.5 min-h-[1.375rem]">
               <label className="font-semibold text-gray-700 text-sm">
                 Departamento
               </label>
-              <button
-                type="button"
-                onClick={(e) => openModal('departamento', e.currentTarget)}
-                className="text-green-700 bg-green-100 border border-green-200 px-2 py-0.5 rounded-md text-xs font-medium"
-              >
-                Agregar +
-              </button>
             </div>
             <SelectField
               label=""

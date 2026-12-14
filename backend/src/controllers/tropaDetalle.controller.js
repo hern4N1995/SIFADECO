@@ -82,12 +82,22 @@ async function patchDetalle(req, res) {
   return updateDetalle(req, res);
 }
 
+/**
+ * Edita el grupo (tropa + especie + categoría) que muestra Detalle Tropa.
+ * Body: { remanente, id_especie_nuevo?, id_cat_especie_nuevo? }
+ * - Sin especie/categoría nueva: ajusta la cantidad pendiente de faena (remanente).
+ * - Con especie/categoría nueva: mueve los animales pendientes de faena al grupo
+ *   destino; los ya faenados quedan en la categoría original para no alterar
+ *   faenas ni decomisos registrados.
+ */
 async function updateCategoriaDetalle(req, res) {
   const tropaId = Number(req.params.tropaId);
   const especieId = Number(req.params.especieId);
   const categoriaId = Number(req.params.categoriaId);
   const remanenteRaw = req.body?.remanente;
   const remanenteObjetivo = Number(remanenteRaw);
+  const especieNueva = Number(req.body?.id_especie_nuevo ?? especieId);
+  const categoriaNueva = Number(req.body?.id_cat_especie_nuevo ?? categoriaId);
 
   if (
     !Number.isInteger(tropaId) ||
@@ -109,6 +119,17 @@ async function updateCategoriaDetalle(req, res) {
   ) {
     return err(res, 400, 'El remanente debe ser un número entero no negativo');
   }
+
+  if (
+    !Number.isInteger(especieNueva) ||
+    especieNueva <= 0 ||
+    !Number.isInteger(categoriaNueva) ||
+    categoriaNueva <= 0
+  ) {
+    return err(res, 400, 'Especie o categoría nueva inválida');
+  }
+
+  const cambiaGrupo = especieNueva !== especieId || categoriaNueva !== categoriaId;
 
   const client = await db.connect();
   let transactionOpen = false;
@@ -154,6 +175,16 @@ async function updateCategoriaDetalle(req, res) {
         409,
         'Los datos de la categoría son inconsistentes: hay más animales faenados que cargados',
       );
+    }
+
+    if (cambiaGrupo) {
+      return await moverAGrupo(client, res, {
+        tropaId,
+        rows,
+        especieNueva,
+        categoriaNueva,
+        cantidad: remanenteObjetivo,
+      });
     }
 
     const faenadaTotal = rows.reduce((total, row) => total + row.faenada, 0);
@@ -208,12 +239,127 @@ async function updateCategoriaDetalle(req, res) {
       'Cantidad actualizada',
     );
   } catch (e) {
-    if (transactionOpen) await client.query('ROLLBACK');
+    // moverAGrupo cierra su propia transacción; un ROLLBACK de más solo genera un aviso
+    if (transactionOpen) await client.query('ROLLBACK').catch(() => {});
     console.error('updateCategoriaDetalle error', e && (e.stack || e));
     return err(res, 500, 'Error actualizando cantidad de la categoría');
   } finally {
     client.release();
   }
+}
+
+/**
+ * Mueve los animales pendientes de faena de un grupo a otra especie/categoría.
+ * Se ejecuta dentro de la transacción abierta por updateCategoriaDetalle
+ * (las filas de origen ya están bloqueadas) y la cierra con COMMIT o ROLLBACK.
+ */
+async function moverAGrupo(client, res, { tropaId, rows, especieNueva, categoriaNueva, cantidad }) {
+  const rollback = async (status, mensaje) => {
+    await client.query('ROLLBACK');
+    return err(res, status, mensaje);
+  };
+
+  if (cantidad <= 0) {
+    return rollback(400, 'Indique la cantidad de animales para la nueva categoría');
+  }
+
+  const cat = await client.query(
+    'SELECT id_especie FROM categoria_especie WHERE id_cat_especie = $1',
+    [categoriaNueva],
+  );
+  if (cat.rows.length === 0) {
+    return rollback(400, 'La categoría seleccionada no existe');
+  }
+  if (Number(cat.rows[0].id_especie) !== especieNueva) {
+    return rollback(400, 'La categoría seleccionada no pertenece a la especie elegida');
+  }
+
+  const pendientes = rows.reduce((total, row) => total + (row.cantidad - row.faenada), 0);
+  if (pendientes <= 0) {
+    return rollback(
+      409,
+      'Todos los animales de esta categoría ya fueron faenados; no se puede cambiar su categoría',
+    );
+  }
+
+  // Origen: quedan solo los animales ya faenados. Las filas sin faenas se eliminan.
+  for (const row of rows) {
+    if (row.faenada > 0) {
+      await client.query(
+        'UPDATE tropa_detalle SET cantidad = $1 WHERE id_tropa_detalle = $2',
+        [row.faenada, row.id],
+      );
+    } else {
+      const borrado = await client.query(
+        `DELETE FROM tropa_detalle
+          WHERE id_tropa_detalle = $1
+            AND NOT EXISTS (SELECT 1 FROM faena_detalle WHERE id_tropa_detalle = $1)`,
+        [row.id],
+      );
+      if (borrado.rowCount === 0) {
+        // Referenciada por una faena con 0 animales: se deja en 0 en lugar de borrarla
+        await client.query(
+          'UPDATE tropa_detalle SET cantidad = 0 WHERE id_tropa_detalle = $1',
+          [row.id],
+        );
+      }
+    }
+  }
+
+  // Destino: si la tropa ya tiene esa especie/categoría se suma; si no, se crea.
+  const destino = await client.query(
+    `SELECT id_tropa_detalle, cantidad
+       FROM tropa_detalle
+      WHERE id_tropa = $1 AND id_especie = $2 AND id_cat_especie = $3
+      ORDER BY id_tropa_detalle
+      LIMIT 1
+      FOR UPDATE`,
+    [tropaId, especieNueva, categoriaNueva],
+  );
+  if (destino.rows.length > 0) {
+    await client.query(
+      'UPDATE tropa_detalle SET cantidad = cantidad + $1 WHERE id_tropa_detalle = $2',
+      [cantidad, destino.rows[0].id_tropa_detalle],
+    );
+  } else {
+    await client.query(
+      `INSERT INTO tropa_detalle (id_tropa, id_especie, id_cat_especie, cantidad)
+       VALUES ($1, $2, $3, $4)`,
+      [tropaId, especieNueva, categoriaNueva, cantidad],
+    );
+  }
+
+  // Una tropa tiene una sola especie: si quedan animales de otra especie
+  // (otras categorías, o faenados que no se pueden mover) se cancela el cambio.
+  const otraEspecie = await client.query(
+    `SELECT 1 FROM tropa_detalle
+      WHERE id_tropa = $1 AND id_especie <> $2 AND cantidad > 0
+      LIMIT 1`,
+    [tropaId, especieNueva],
+  );
+  if (otraEspecie.rows.length > 0) {
+    return rollback(
+      409,
+      'No se puede cambiar la especie: la tropa tiene otras categorías o animales ya faenados de la especie actual',
+    );
+  }
+
+  await client.query('COMMIT');
+
+  const faenados = rows.reduce((total, row) => total + row.faenada, 0);
+  return ok(
+    res,
+    {
+      id_tropa: tropaId,
+      id_especie: especieNueva,
+      id_cat_especie: categoriaNueva,
+      cantidad_movida: cantidad,
+      faenados_en_origen: faenados,
+    },
+    faenados > 0
+      ? `Categoría actualizada. ${faenados} animal(es) ya faenado(s) quedan en la categoría original.`
+      : 'Categoría actualizada',
+  );
 }
 
 /**

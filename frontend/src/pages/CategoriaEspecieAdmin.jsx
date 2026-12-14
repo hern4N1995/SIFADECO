@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Select from 'react-select';
 import api from 'src/services/api';
+import AppNotification from 'src/components/AppNotification';
 
 /* ------------------------------------------------------------------ */
 /*  Modal Component para confirmaciones y mensajes                   */
@@ -191,6 +192,13 @@ export default function CategoriaEspecieAdmin() {
   const [esMovil, setEsMovil] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
+  // Aviso flotante para operaciones exitosas (mismo estilo que el resto del sistema)
+  const [aviso, setAviso] = useState({ show: false, type: 'success', text: '' });
+  const mostrarAviso = (type, text) => {
+    setAviso({ show: true, type, text });
+    setTimeout(() => setAviso({ show: false, type: 'success', text: '' }), 3500);
+  };
+
   const [modal, setModal] = useState({
     isOpen: false,
     type: 'confirm',
@@ -327,59 +335,32 @@ export default function CategoriaEspecieAdmin() {
       id_especie: form.id_especie.value,
     };
 
-    setModal({
-      isOpen: true,
-      type: 'confirm',
-      action: editandoId ? 'update' : 'create',
-      title: editandoId ? 'Confirmar actualización' : 'Confirmar creación',
-      message: editandoId
-        ? '¿Deseas actualizar esta categoría?'
-        : '¿Deseas crear esta categoría?',
-      onConfirm: async () => {
-        try {
-          if (editandoId) {
-            await api.put(`/categorias-especie/${editandoId}`, payload);
-            setModal({
-              isOpen: true,
-              type: 'success',
-              title: '¡Actualizado!',
-              message: 'La categoría se actualizó correctamente',
-              onConfirm: () => {
-                setModal({ ...modal, isOpen: false });
-                resetForm();
-                fetchCategorias();
-              },
-            });
-          } else {
-            await api.post('/categorias-especie', payload);
-            setModal({
-              isOpen: true,
-              type: 'success',
-              title: '¡Creado!',
-              message: 'La categoría se creó correctamente',
-              onConfirm: () => {
-                setModal({ ...modal, isOpen: false });
-                resetForm();
-                fetchCategorias();
-              },
-            });
-          }
-        } catch (err) {
-          console.error('handleSubmit', err);
-          const msg =
-            err.response?.data?.message ||
-            err.message ||
-            'Error al guardar la categoría';
-          setModal({
-            isOpen: true,
-            type: 'error',
-            title: 'Error',
-            message: msg,
-            onConfirm: () => setModal({ ...modal, isOpen: false }),
-          });
-        }
-      },
-    });
+    try {
+      if (editandoId) {
+        await api.put(`/categorias-especie/${editandoId}`, payload);
+        resetForm();
+        fetchCategorias();
+        mostrarAviso('success', 'La categoría se actualizó correctamente.');
+      } else {
+        await api.post('/categorias-especie', payload);
+        resetForm();
+        fetchCategorias();
+        mostrarAviso('success', 'La categoría se creó correctamente.');
+      }
+    } catch (err) {
+      console.error('handleSubmit', err);
+      const msg =
+        err.response?.data?.message ||
+        err.message ||
+        'Error al guardar la categoría';
+      setModal({
+        isOpen: true,
+        type: 'error',
+        title: 'Error',
+        message: msg,
+        onConfirm: () => setModal({ ...modal, isOpen: false }),
+      });
+    }
   };
 
   const iniciarEdicion = (c) => {
@@ -410,17 +391,10 @@ export default function CategoriaEspecieAdmin() {
       onConfirm: async () => {
         try {
           await api.delete(`/categorias-especie/${id}`);
-          setModal({
-            isOpen: true,
-            type: 'success',
-            title: '¡Eliminado!',
-            message: 'La categoría se eliminó correctamente',
-            onConfirm: () => {
-              setModal({ ...modal, isOpen: false });
-              if (editandoId === id) resetForm();
-              fetchCategorias();
-            },
-          });
+          setModal({ ...modal, isOpen: false });
+          if (editandoId === id) resetForm();
+          fetchCategorias();
+          mostrarAviso('success', 'La categoría se eliminó correctamente.');
         } catch (err) {
           console.error('eliminar', err);
           const msg =
@@ -470,6 +444,12 @@ export default function CategoriaEspecieAdmin() {
 
   return (
     <>
+      <AppNotification
+        show={aviso.show}
+        message={aviso.text}
+        type={aviso.type}
+        onClose={() => setAviso({ show: false, type: 'success', text: '' })}
+      />
       <ConfirmModal
         isOpen={modal.isOpen}
         type={modal.type}

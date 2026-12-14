@@ -574,6 +574,11 @@ export default function FaenasADecomisar() {
         <p className="whitespace-normal break-words">
           <strong>Departamento:</strong> {f.departamento || '—'}
         </p>
+        {f.localidad && (
+          <p className="whitespace-normal break-words">
+            <strong>Localidad:</strong> {f.localidad}
+          </p>
+        )}
         <p className="whitespace-normal break-words">
           <strong>Titular Faena:</strong> {f.titular_faena || '—'}
         </p>
@@ -970,7 +975,7 @@ export default function FaenasADecomisar() {
                       <th className="px-3 py-2">Guía Policial</th>
                       <th className="px-3 py-2">Nº Tropa</th>
                       <th className="px-3 py-2">Productor</th>
-                      <th className="px-3 py-2">Departamento</th>
+                      <th className="px-3 py-2">Depto. / Localidad</th>
                       <th className="px-3 py-2">Titular Faena</th>
                       <th className="px-3 py-2">Especie</th>
                       <th className="px-3 py-2">Faenados</th>
@@ -1001,8 +1006,12 @@ export default function FaenasADecomisar() {
                         <td className="px-3 py-2 whitespace-normal break-words">
                           {f.productor || '—'}
                         </td>
+                        {/* Departamento y, debajo, la localidad (opcional) para no sumar otra columna */}
                         <td className="px-3 py-2 whitespace-normal break-words">
-                          {f.departamento || '—'}
+                          <div>{f.departamento || '—'}</div>
+                          {f.localidad && (
+                            <div className="text-xs opacity-75">{f.localidad}</div>
+                          )}
                         </td>
                         <td className="px-3 py-2 whitespace-normal break-words">
                           {f.titular_faena || '—'}

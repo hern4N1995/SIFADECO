@@ -21,6 +21,7 @@ exports.getAll = async (req, res) => {
         tf.nombre AS titular,
         pr.nombre AS productor_nombre,
         d.nombre_departamento AS departamento,
+        l.nombre AS localidad,
         p.id_planta,
         p.nombre AS planta_nombre,
         COALESCE((
@@ -32,6 +33,7 @@ exports.getAll = async (req, res) => {
       LEFT JOIN titular_faena tf ON t.id_titular_faena = tf.id_titular_faena
       LEFT JOIN productor pr ON t.id_productor = pr.id_productor
       LEFT JOIN departamento d ON t.id_departamento = d.id_departamento
+      LEFT JOIN localidad l ON t.id_localidad = l.id_localidad
       LEFT JOIN planta p ON t.id_planta = p.id_planta
       ORDER BY t.fecha_alta DESC
     `);
@@ -439,12 +441,14 @@ exports.getByUsuarioPlanta = async (req, res) => {
         p.nombre AS planta_nombre,
         tf.nombre AS titular,
         pr.nombre AS productor_nombre,
-        d.nombre_departamento AS departamento
+        d.nombre_departamento AS departamento,
+        l.nombre AS localidad
       FROM tropa t
       LEFT JOIN planta p ON t.id_planta = p.id_planta
       LEFT JOIN titular_faena tf ON t.id_titular_faena = tf.id_titular_faena
       LEFT JOIN productor pr ON t.id_productor = pr.id_productor
       LEFT JOIN departamento d ON t.id_departamento = d.id_departamento
+      LEFT JOIN localidad l ON t.id_localidad = l.id_localidad
       WHERE t.id_planta = $1
       ORDER BY t.fecha_alta DESC
     `;

@@ -1,6 +1,197 @@
 // src/pages/LocalidadAdmin.jsx
 import { useState, useEffect, useMemo } from 'react';
+import Select from 'react-select';
 import api from 'src/services/api';
+import { useConfirm } from 'src/components/useConfirm';
+import AppNotification from 'src/components/AppNotification';
+
+/* ---------- SelectField (estilos consistentes) ---------- */
+function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+  placeholder,
+  maxMenuHeight = 200,
+  isDisabled = false,
+}) {
+  const [isFocusing, setIsFocusing] = useState(false);
+  const customStyles = {
+    control: (base, state) => ({
+      ...base,
+      height: '48px',
+      minHeight: '48px',
+      paddingLeft: '16px',
+      paddingRight: '16px',
+      backgroundColor: '#f9fafb',
+      border: '2px solid #e5e7eb',
+      borderRadius: '0.5rem',
+      boxShadow: isFocusing
+        ? '0 0 0 1px #000'
+        : state.isFocused
+        ? '0 0 0 4px #d1fae5'
+        : 'none',
+      transition: 'all 100ms ease',
+      '&:hover': { borderColor: '#6ee7b7' },
+      '&:focus-within': { borderColor: '#10b981' },
+      display: 'flex',
+      alignItems: 'center',
+      cursor: isDisabled ? 'not-allowed' : 'default',
+      opacity: isDisabled ? 0.85 : 1,
+      fontSize: '14px',
+    }),
+    valueContainer: (base) => ({
+      ...base,
+      padding: '0 0 0 2px',
+      display: 'flex',
+      alignItems: 'center',
+    }),
+    singleValue: (base) => ({
+      ...base,
+      fontSize: '14px',
+      color: '#111827',
+      margin: 0,
+    }),
+    placeholder: (base) => ({
+      ...base,
+      fontSize: '14px',
+      color: '#6b7280',
+      margin: 0,
+    }),
+    option: (base, { isFocused }) => ({
+      ...base,
+      fontSize: '14px',
+      padding: '10px 16px',
+      backgroundColor: isFocused ? '#d1fae5' : '#fff',
+      color: isFocused ? '#065f46' : '#111827',
+    }),
+    indicatorsContainer: (base) => ({ ...base, height: '48px' }),
+    menu: (base) => ({
+      ...base,
+      borderRadius: '0.5rem',
+      boxShadow: '0 10px 15px -3px rgba(0,0,0,0.08)',
+    }),
+  };
+
+  return (
+    <div className="flex flex-col">
+      {label && (
+        <label className="mb-2 font-semibold text-gray-700 text-sm">
+          {label}
+        </label>
+      )}
+      <Select
+        value={value ?? null}
+        onChange={(sel) => onChange(sel ?? null)}
+        options={options}
+        placeholder={placeholder}
+        maxMenuHeight={maxMenuHeight}
+        styles={customStyles}
+        noOptionsMessage={() => 'Sin opciones'}
+        components={{ IndicatorSeparator: () => null }}
+        isDisabled={isDisabled}
+        onFocus={() => {
+          if (!isDisabled) {
+            setIsFocusing(true);
+            setTimeout(() => setIsFocusing(false), 50);
+          }
+        }}
+      />
+    </div>
+  );
+}
+
+/* ---------- Modal simple ---------- */
+function Modal({ title, children, onClose }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
+      <div className="absolute inset-0 bg-black opacity-30" onClick={onClose} />
+      <div className="relative bg-white rounded-lg shadow-lg p-6 w-full max-w-2xl max-h-[calc(100vh-1.5rem)] overflow-y-auto z-10">
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute top-3 right-3 text-gray-500 hover:text-gray-700"
+        >
+          ✖
+        </button>
+        {title && <h3 className="text-lg font-semibold mb-4">{title}</h3>}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Paginación compacta ---------- */
+const Paginacion = ({ currentPage, totalPages, onPageChange }) => {
+  const goPrev = () => currentPage > 1 && onPageChange(currentPage - 1);
+  const goNext = () =>
+    currentPage < totalPages && onPageChange(currentPage + 1);
+
+  const renderPages = () => {
+    const paginasAMostrar = new Set();
+    paginasAMostrar.add(1);
+    if (totalPages > 1) paginasAMostrar.add(totalPages);
+    if (currentPage > 1) paginasAMostrar.add(currentPage - 1);
+    paginasAMostrar.add(currentPage);
+    if (currentPage < totalPages) paginasAMostrar.add(currentPage + 1);
+    const paginas = Array.from(paginasAMostrar).sort((a, b) => a - b);
+
+    const pages = [];
+    for (let i = 0; i < paginas.length; i++) {
+      const page = paginas[i];
+      const prev = paginas[i - 1];
+      if (i > 0 && page - prev > 1) {
+        pages.push(
+          <span key={`ellipsis-${i}`} className="text-slate-500 text-sm">
+            …
+          </span>
+        );
+      }
+      pages.push(
+        <button
+          key={page}
+          onClick={() => onPageChange(page)}
+          className={`px-3 py-1 rounded-full text-sm font-semibold transition ${
+            page === currentPage
+              ? 'bg-green-700 text-white shadow'
+              : 'bg-white text-green-700 border border-green-700 hover:bg-green-50'
+          }`}
+        >
+          {page}
+        </button>
+      );
+    }
+    return pages;
+  };
+
+  return (
+    <div className="mt-6 flex justify-center items-center gap-2 flex-wrap">
+      <button
+        onClick={goPrev}
+        disabled={currentPage === 1}
+        className={`px-3 py-1 rounded-full text-sm font-semibold transition ${
+          currentPage === 1
+            ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+            : 'bg-white text-green-700 border border-green-700 hover:bg-green-50'
+        }`}
+      >
+        ← Anterior
+      </button>
+      {renderPages()}
+      <button
+        onClick={goNext}
+        disabled={currentPage === totalPages}
+        className={`px-3 py-1 rounded-full text-sm font-semibold transition ${
+          currentPage === totalPages
+            ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+            : 'bg-white text-green-700 border border-green-700 hover:bg-green-50'
+        }`}
+      >
+        Siguiente →
+      </button>
+    </div>
+  );
+};
 
 const FORM_VACIO = {
   id: null,
@@ -20,21 +211,50 @@ const normalizar = (s) =>
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '');
 
-const ITEMS_POR_PAGINA = 15;
+const inputClass =
+  'w-full border-2 border-gray-200 rounded-lg px-4 py-3 text-sm bg-gray-50 transition-all duration-200 focus:border-green-500 focus:ring-4 focus:ring-green-100 focus:outline-none hover:border-green-300';
 
+const ORDENAMIENTOS = [
+  { key: 'recientes', label: '🔄 Recientes', title: 'Más recientes primero' },
+  { key: 'antiguos', label: '📅 Antiguos', title: 'Más antiguos primero' },
+  { key: 'az', label: '🔤 A-Z', title: 'Alfabético A-Z' },
+  { key: 'za', label: '🔤 Z-A', title: 'Alfabético Z-A' },
+];
+
+/* ---------- Componente principal ---------- */
 export default function LocalidadAdmin() {
+  // Confirmación con el estilo del sistema (reemplaza window.confirm)
+  const [confirmar, dialogoConfirmacion] = useConfirm();
   const [registros, setRegistros] = useState([]);
   const [departamentos, setDepartamentos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [feedback, setFeedback] = useState('');
   const [busqueda, setBusqueda] = useState('');
   const [filtroDepto, setFiltroDepto] = useState('');
+  const [ordenamiento, setOrdenamiento] = useState('az');
   const [pagina, setPagina] = useState(1);
+  const [deviceType, setDeviceType] = useState('desktop');
 
   const [modalAbierto, setModalAbierto] = useState(false);
   const [form, setForm] = useState(FORM_VACIO);
   const [errorForm, setErrorForm] = useState('');
   const [guardando, setGuardando] = useState(false);
+
+  const itemsPorPagina =
+    deviceType === 'mobile' ? 5 : deviceType === 'tablet' ? 8 : 12;
+
+  /* ---------- Ajuste de deviceType por resize ---------- */
+  useEffect(() => {
+    const handleResize = () => {
+      const width = window.innerWidth;
+      if (width < 640) setDeviceType('mobile');
+      else if (width < 1024) setDeviceType('tablet');
+      else setDeviceType('desktop');
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   const mostrarFeedback = (msg) => {
     setFeedback(msg);
@@ -64,10 +284,11 @@ export default function LocalidadAdmin() {
 
   useEffect(() => {
     setPagina(1);
-  }, [busqueda, filtroDepto]);
+  }, [busqueda, filtroDepto, ordenamiento, itemsPorPagina]);
 
+  /* ---------- Opciones de los selects ---------- */
   // Provincias que tienen departamentos (salen de la base)
-  const provincias = useMemo(() => {
+  const provinciasOptions = useMemo(() => {
     const mapa = new Map();
     departamentos.forEach((d) => {
       if (d.id_provincia != null && !mapa.has(String(d.id_provincia))) {
@@ -75,22 +296,37 @@ export default function LocalidadAdmin() {
       }
     });
     return [...mapa.entries()]
-      .map(([id, nombre]) => ({ id, nombre }))
-      .sort((a, b) => a.nombre.localeCompare(b.nombre));
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => String(a.label).localeCompare(String(b.label)));
   }, [departamentos]);
 
+  const filtroDeptoOptions = useMemo(
+    () => [
+      { value: '', label: 'Todos los departamentos' },
+      ...departamentos.map((d) => ({
+        value: String(d.id_departamento),
+        label: `${d.departamento} — ${d.provincia}`,
+      })),
+    ],
+    [departamentos],
+  );
+
   // Departamentos de la provincia elegida en el formulario
-  const departamentosDelForm = useMemo(
+  const departamentosFormOptions = useMemo(
     () =>
-      departamentos.filter(
-        (d) => String(d.id_provincia) === String(form.id_provincia),
-      ),
+      departamentos
+        .filter((d) => String(d.id_provincia) === String(form.id_provincia))
+        .map((d) => ({
+          value: String(d.id_departamento),
+          label: d.departamento,
+        })),
     [departamentos, form.id_provincia],
   );
 
+  /* ---------- Filtro, orden y paginación local ---------- */
   const filtrados = useMemo(() => {
     const q = normalizar(busqueda);
-    return registros.filter((r) => {
+    const resultado = registros.filter((r) => {
       if (filtroDepto && String(r.id_departamento) !== String(filtroDepto)) {
         return false;
       }
@@ -102,14 +338,34 @@ export default function LocalidadAdmin() {
         normalizar(r.municipio).includes(q)
       );
     });
-  }, [registros, busqueda, filtroDepto]);
 
-  const totalPaginas = Math.max(1, Math.ceil(filtrados.length / ITEMS_POR_PAGINA));
+    switch (ordenamiento) {
+      case 'recientes':
+        resultado.sort((a, b) => (b.id || 0) - (a.id || 0));
+        break;
+      case 'antiguos':
+        resultado.sort((a, b) => (a.id || 0) - (b.id || 0));
+        break;
+      case 'az':
+        resultado.sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || '')));
+        break;
+      case 'za':
+        resultado.sort((a, b) => String(b.nombre || '').localeCompare(String(a.nombre || '')));
+        break;
+      default:
+        break;
+    }
+
+    return resultado;
+  }, [registros, busqueda, filtroDepto, ordenamiento]);
+
+  const totalPaginas = Math.max(1, Math.ceil(filtrados.length / itemsPorPagina));
   const visibles = filtrados.slice(
-    (pagina - 1) * ITEMS_POR_PAGINA,
-    pagina * ITEMS_POR_PAGINA,
+    (pagina - 1) * itemsPorPagina,
+    pagina * itemsPorPagina,
   );
 
+  /* ---------- Alta / edición ---------- */
   const abrirAlta = () => {
     // si hay un departamento filtrado en la tabla, se toma su provincia por defecto
     const deptoFiltrado = departamentos.find(
@@ -147,12 +403,6 @@ export default function LocalidadAdmin() {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
-  };
-
-  // Cambiar de provincia limpia el departamento (son dependientes)
-  const handleProvinciaChange = (e) => {
-    const value = e.target.value;
-    setForm((prev) => ({ ...prev, id_provincia: value, id_departamento: '' }));
   };
 
   const guardar = async (e) => {
@@ -193,7 +443,7 @@ export default function LocalidadAdmin() {
   };
 
   const eliminar = async (r) => {
-    if (!window.confirm(`¿Eliminar la localidad "${r.nombre}"?`)) return;
+    if (!(await confirmar(`¿Eliminar la localidad "${r.nombre}"?`))) return;
     try {
       await api.delete(`/localidades/${r.id}`, { timeout: 10000 });
       setRegistros((prev) => prev.filter((x) => x.id !== r.id));
@@ -205,207 +455,272 @@ export default function LocalidadAdmin() {
     }
   };
 
-  const inputClass =
-    'w-full h-11 px-3 rounded-lg border-2 border-gray-200 bg-gray-50 text-sm focus:border-green-600 focus:outline-none';
+  const hayFiltros = Boolean(busqueda.trim() || filtroDepto);
+  const mensajeVacio = cargando
+    ? 'Cargando...'
+    : hayFiltros
+    ? 'No se encontraron coincidencias'
+    : 'Sin datos disponibles';
 
+  /* ---------- Render ---------- */
   return (
-    <div className="p-4 md:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h1 className="text-2xl font-semibold text-gray-800">Localidades</h1>
-        <button
-          onClick={abrirAlta}
-          className="bg-[#00902f] text-white px-4 py-2 rounded-md hover:bg-[#008d36]"
-        >
-          + Nueva localidad
-        </button>
-      </div>
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 px-4 sm:py-8 py-6">
+      {dialogoConfirmacion}
+      <div className="max-w-6xl mx-auto space-y-8">
+        <h1 className="text-2xl md:text-3xl font-extrabold text-gray-800 text-center drop-shadow">
+          📍 Administración de Localidades
+        </h1>
 
-      {feedback && (
-        <div className="mb-4 text-sm px-3 py-2 rounded bg-gray-100 text-gray-800">
-          {feedback}
-        </div>
-      )}
-
-      <div className="flex flex-wrap gap-3 mb-4">
-        <input
-          type="text"
-          placeholder="Buscar por localidad, departamento, provincia o municipio…"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          className={`${inputClass} md:flex-1 min-w-[260px]`}
+        <AppNotification
+          show={Boolean(feedback)}
+          message={feedback}
+          type={feedback.includes('✅') ? 'success' : 'error'}
+          onClose={() => setFeedback('')}
+          errorTitle="Atencion"
         />
-        <select
-          value={filtroDepto}
-          onChange={(e) => setFiltroDepto(e.target.value)}
-          className={`${inputClass} md:w-72`}
-        >
-          <option value="">Todos los departamentos</option>
-          {departamentos.map((d) => (
-            <option key={d.id_departamento} value={d.id_departamento}>
-              {d.departamento} — {d.provincia}
-            </option>
-          ))}
-        </select>
-      </div>
 
-      <div className="overflow-x-auto bg-white rounded-lg shadow">
-        <table className="min-w-full text-sm text-gray-700">
-          <thead className="bg-green-700 text-white uppercase tracking-wider text-xs">
-            <tr>
-              <th className="px-4 py-3 text-left">Provincia</th>
-              <th className="px-4 py-3 text-left">Departamento</th>
-              <th className="px-4 py-3 text-left">Localidad</th>
-              <th className="px-4 py-3 text-left">Municipio</th>
-              <th className="px-4 py-3 text-left">CP</th>
-              <th className="px-4 py-3 text-right">Acciones</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-200">
-            {cargando && (
-              <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-gray-500">
-                  Cargando…
-                </td>
-              </tr>
-            )}
-            {!cargando && visibles.length === 0 && (
-              <tr>
-                <td colSpan={6} className="px-4 py-6 text-center text-gray-500">
-                  No hay localidades para mostrar.
-                </td>
-              </tr>
-            )}
-            {!cargando &&
-              visibles.map((r) => (
-                <tr key={r.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-2">{r.provincia}</td>
-                  <td className="px-4 py-2">{r.departamento}</td>
-                  <td className="px-4 py-2 font-medium">{r.nombre}</td>
-                  <td className="px-4 py-2">{r.municipio || '—'}</td>
-                  <td className="px-4 py-2">{r.cp || '—'}</td>
-                  <td className="px-4 py-2 text-right whitespace-nowrap">
-                    <button
-                      onClick={() => abrirEdicion(r)}
-                      className="text-green-700 hover:underline mr-3"
-                    >
-                      ✏️ Editar
-                    </button>
-                    <button
-                      onClick={() => eliminar(r)}
-                      className="text-red-600 hover:underline"
-                    >
-                      🗑️ Eliminar
-                    </button>
-                  </td>
-                </tr>
+        {/* Filtros */}
+        <div className="bg-white rounded-xl shadow-xl border border-gray-100 p-4 sm:p-6 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
+            <div className="flex flex-col">
+              <label className="mb-2 font-semibold text-gray-700 text-sm">
+                Buscar
+              </label>
+              <input
+                type="text"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                placeholder="Localidad, departamento, provincia o municipio..."
+                className={inputClass}
+              />
+            </div>
+
+            <SelectField
+              label="Departamento"
+              value={filtroDeptoOptions.find((o) => o.value === String(filtroDepto)) ?? null}
+              onChange={(sel) => setFiltroDepto(sel?.value || '')}
+              options={filtroDeptoOptions}
+              placeholder="Todos los departamentos"
+              maxMenuHeight={
+                deviceType === 'mobile' ? 150 : deviceType === 'tablet' ? 180 : 200
+              }
+            />
+
+            <div className="flex items-end sm:col-span-2 lg:col-span-1">
+              <button
+                onClick={abrirAlta}
+                className="w-full px-4 py-3 rounded-lg font-semibold transition shadow bg-green-600 text-white hover:bg-green-700"
+              >
+                ➕ Agregar Localidad
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <p className="text-xs text-gray-500">
+              {hayFiltros
+                ? `Resultados encontrados: ${filtrados.length}`
+                : `Total de localidades: ${registros.length}`}
+            </p>
+
+            {/* Selector de ordenamiento */}
+            <div className="flex gap-2 flex-wrap">
+              {ORDENAMIENTOS.map((o) => (
+                <button
+                  key={o.key}
+                  onClick={() => setOrdenamiento(o.key)}
+                  className={`px-3 py-2 rounded-lg text-sm font-semibold transition ${
+                    ordenamiento === o.key
+                      ? 'bg-green-600 text-white shadow-lg'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300'
+                  }`}
+                  title={o.title}
+                >
+                  {o.label}
+                </button>
               ))}
-          </tbody>
-        </table>
-      </div>
-
-      {totalPaginas > 1 && (
-        <div className="mt-4 flex items-center justify-center gap-3 text-sm">
-          <button
-            onClick={() => setPagina((p) => Math.max(1, p - 1))}
-            disabled={pagina === 1}
-            className="px-3 py-1 rounded border border-green-700 text-green-700 disabled:opacity-40"
-          >
-            ← Anterior
-          </button>
-          <span>
-            Página {pagina} de {totalPaginas} ({filtrados.length} localidades)
-          </span>
-          <button
-            onClick={() => setPagina((p) => Math.min(totalPaginas, p + 1))}
-            disabled={pagina === totalPaginas}
-            className="px-3 py-1 rounded border border-green-700 text-green-700 disabled:opacity-40"
-          >
-            Siguiente →
-          </button>
+            </div>
+          </div>
         </div>
-      )}
 
+        {/* Listado */}
+        {deviceType === 'mobile' ? (
+          <div className="space-y-4">
+            {visibles.length === 0 ? (
+              <p className="text-center text-gray-500 py-6">{mensajeVacio}</p>
+            ) : (
+              visibles.map((r) => (
+                <div
+                  key={r.id}
+                  className="bg-white p-4 rounded-xl shadow border border-gray-200"
+                >
+                  <div className="flex justify-between items-start">
+                    <div className="flex-1 space-y-1 text-sm text-gray-700">
+                      <p className="font-semibold text-gray-800">{r.nombre}</p>
+                      <p>
+                        {r.departamento} — {r.provincia}
+                      </p>
+                      {r.municipio && (
+                        <p>
+                          <span className="font-medium">Municipio:</span> {r.municipio}
+                        </p>
+                      )}
+                      {r.cp && (
+                        <p>
+                          <span className="font-medium">CP:</span> {r.cp}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex gap-2 ml-2">
+                      <button
+                        onClick={() => abrirEdicion(r)}
+                        className="px-3 py-2 rounded-lg bg-yellow-600 text-white text-sm hover:bg-yellow-700 transition"
+                      >
+                        ✏️
+                      </button>
+                      <button
+                        onClick={() => eliminar(r)}
+                        className="px-3 py-2 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700 transition"
+                      >
+                        🗑️
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-xl ring-1 ring-gray-200 shadow-xl">
+            <table className="min-w-full text-sm text-gray-700">
+              <thead className="bg-green-700 text-white uppercase tracking-wider text-xs">
+                <tr>
+                  <th className="px-4 py-3 text-left font-semibold">Provincia</th>
+                  <th className="px-4 py-3 text-left font-semibold">Departamento</th>
+                  <th className="px-4 py-3 text-left font-semibold">Localidad</th>
+                  <th className="px-4 py-3 text-left font-semibold">Municipio</th>
+                  <th className="px-4 py-3 text-left font-semibold">CP</th>
+                  <th className="px-4 py-3 text-center font-semibold">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {visibles.length === 0 ? (
+                  <tr>
+                    <td colSpan="6" className="text-center text-gray-500 py-6">
+                      {mensajeVacio}
+                    </td>
+                  </tr>
+                ) : (
+                  visibles.map((r) => (
+                    <tr key={r.id} className="hover:bg-gray-50 transition">
+                      <td className="px-4 py-3">{r.provincia}</td>
+                      <td className="px-4 py-3">{r.departamento}</td>
+                      <td className="px-4 py-3 font-medium text-gray-800">{r.nombre}</td>
+                      <td className="px-4 py-3">{r.municipio || '—'}</td>
+                      <td className="px-4 py-3">{r.cp || '—'}</td>
+                      <td className="px-4 py-3 text-center">
+                        <div className="flex justify-center gap-2">
+                          <button
+                            onClick={() => abrirEdicion(r)}
+                            className="px-3 py-2 rounded-lg bg-yellow-600 text-white text-sm hover:bg-yellow-700 transition whitespace-nowrap"
+                          >
+                            ✏️ Editar
+                          </button>
+                          <button
+                            onClick={() => eliminar(r)}
+                            className="px-3 py-2 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700 transition whitespace-nowrap"
+                          >
+                            🗑️ Eliminar
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Paginación */}
+        {totalPaginas > 1 && (
+          <Paginacion
+            currentPage={pagina}
+            totalPages={totalPaginas}
+            onPageChange={setPagina}
+          />
+        )}
+      </div>
+
+      {/* Modal alta / edición */}
       {modalAbierto && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="absolute inset-0 bg-black opacity-30" onClick={cerrarModal} />
-          <form
-            onSubmit={guardar}
-            className="relative bg-white rounded-lg shadow-lg p-6 w-full max-w-lg z-10"
-          >
-            <button
-              type="button"
-              onClick={cerrarModal}
-              className="absolute top-3 right-3 text-gray-500 hover:text-gray-700"
-            >
-              ✖
-            </button>
-            <h3 className="text-lg font-semibold mb-4">
-              {form.id ? 'Editar localidad' : 'Nueva localidad'}
-            </h3>
+        <Modal
+          title={form.id ? 'Editar Localidad' : 'Nueva Localidad'}
+          onClose={cerrarModal}
+        >
+          <form onSubmit={guardar} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <SelectField
+                label="Provincia *"
+                value={provinciasOptions.find((o) => o.value === String(form.id_provincia)) ?? null}
+                // Cambiar de provincia limpia el departamento (son dependientes)
+                onChange={(sel) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    id_provincia: sel?.value || '',
+                    id_departamento: '',
+                  }))
+                }
+                options={provinciasOptions}
+                placeholder="Seleccione..."
+              />
 
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Provincia *
-            </label>
-            <select
-              name="id_provincia"
-              value={form.id_provincia}
-              onChange={handleProvinciaChange}
-              className={`${inputClass} mb-3`}
-            >
-              <option value="">Seleccione una provincia</option>
-              {provincias.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nombre}
-                </option>
-              ))}
-            </select>
+              <SelectField
+                label="Departamento *"
+                value={
+                  departamentosFormOptions.find(
+                    (o) => o.value === String(form.id_departamento),
+                  ) ?? null
+                }
+                onChange={(sel) =>
+                  setForm((prev) => ({ ...prev, id_departamento: sel?.value || '' }))
+                }
+                options={departamentosFormOptions}
+                placeholder={form.id_provincia ? 'Seleccione...' : 'Primero elija una provincia'}
+                isDisabled={!form.id_provincia}
+              />
+            </div>
 
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Departamento *
-            </label>
-            <select
-              name="id_departamento"
-              value={form.id_departamento}
-              onChange={handleChange}
-              disabled={!form.id_provincia}
-              className={`${inputClass} mb-3 disabled:opacity-60`}
-            >
-              <option value="">
-                {form.id_provincia
-                  ? 'Seleccione un departamento'
-                  : 'Primero seleccione una provincia'}
-              </option>
-              {departamentosDelForm.map((d) => (
-                <option key={d.id_departamento} value={d.id_departamento}>
-                  {d.departamento}
-                </option>
-              ))}
-            </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="flex flex-col">
+                <label className="mb-2 font-semibold text-gray-700 text-sm">
+                  Localidad *
+                </label>
+                <input
+                  name="nombre"
+                  value={form.nombre}
+                  onChange={handleChange}
+                  placeholder="Ej. Goya"
+                  className={inputClass}
+                />
+              </div>
 
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Nombre de la localidad *
-            </label>
-            <input
-              name="nombre"
-              value={form.nombre}
-              onChange={handleChange}
-              className={`${inputClass} mb-3`}
-              placeholder="Ej. Goya"
-            />
+              <div className="flex flex-col">
+                <label className="mb-2 font-semibold text-gray-700 text-sm">
+                  Municipio (opcional)
+                </label>
+                <input
+                  name="municipio"
+                  value={form.municipio}
+                  onChange={handleChange}
+                  className={inputClass}
+                />
+              </div>
+            </div>
 
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Municipio (opcional)
-            </label>
-            <input
-              name="municipio"
-              value={form.municipio}
-              onChange={handleChange}
-              className={`${inputClass} mb-3`}
-            />
-
-            <div className="grid grid-cols-3 gap-3 mb-3">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">CP</label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="flex flex-col">
+                <label className="mb-2 font-semibold text-gray-700 text-sm">CP</label>
                 <input
                   name="cp"
                   value={form.cp}
@@ -413,8 +728,8 @@ export default function LocalidadAdmin() {
                   className={inputClass}
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Latitud</label>
+              <div className="flex flex-col">
+                <label className="mb-2 font-semibold text-gray-700 text-sm">Latitud</label>
                 <input
                   name="latitud"
                   type="number"
@@ -424,8 +739,8 @@ export default function LocalidadAdmin() {
                   className={inputClass}
                 />
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Longitud</label>
+              <div className="flex flex-col">
+                <label className="mb-2 font-semibold text-gray-700 text-sm">Longitud</label>
                 <input
                   name="longitud"
                   type="number"
@@ -437,28 +752,27 @@ export default function LocalidadAdmin() {
               </div>
             </div>
 
-            {errorForm && (
-              <p className="text-sm text-red-600 mb-3">{errorForm}</p>
-            )}
+            {errorForm && <div className="text-sm text-red-600">{errorForm}</div>}
 
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-3">
               <button
                 type="button"
                 onClick={cerrarModal}
-                className="px-4 py-2 rounded-md border border-gray-300 text-gray-700"
+                disabled={guardando}
+                className="px-4 py-2 border rounded"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={guardando}
-                className="px-4 py-2 rounded-md bg-[#00902f] text-white hover:bg-[#008d36] disabled:opacity-60"
+                className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-60"
               >
-                {guardando ? 'Guardando…' : 'Guardar'}
+                {guardando ? 'Guardando...' : form.id ? 'Guardar cambios' : 'Agregar'}
               </button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
     </div>
   );

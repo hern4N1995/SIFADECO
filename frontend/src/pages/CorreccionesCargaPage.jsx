@@ -3,6 +3,7 @@
 // Solo superadmin (rol 4). Cada cambio queda registrado con su motivo.
 import { useEffect, useState } from 'react';
 import api from '../services/api.js';
+import AppNotification from '../components/AppNotification';
 import EditorCorreccionGenerica from '../components/EditorCorreccionGenerica.jsx';
 
 const TIPOS = [
@@ -59,6 +60,12 @@ export default function CorreccionesCargaPage() {
   const [form, setForm] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState(null); // { tipo: 'ok' | 'error', texto }
+
+  useEffect(() => {
+    if (mensaje?.tipo !== 'ok') return;
+    const t = setTimeout(() => setMensaje(null), 3500);
+    return () => clearTimeout(t);
+  }, [mensaje]);
   const [entidadSel, setEntidadSel] = useState('decomisos');
 
   useEffect(() => {
@@ -180,15 +187,12 @@ export default function CorreccionesCargaPage() {
         <EditorCorreccionGenerica key={entidadSel} clave={entidadSel} />
       ) : (
         <>
-      {mensaje && (
-        <div
-          className={`mb-4 rounded-lg px-4 py-3 ${
-            mensaje.tipo === 'ok' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-700'
-          }`}
-        >
-          {mensaje.texto}
-        </div>
-      )}
+      <AppNotification
+        show={Boolean(mensaje)}
+        message={mensaje?.texto}
+        type={mensaje?.tipo === 'ok' ? 'success' : 'error'}
+        onClose={() => setMensaje(null)}
+      />
 
       <form onSubmit={buscar} className="bg-white rounded-2xl shadow border border-gray-100 p-4 flex gap-3 mb-6">
         <input
