@@ -81,6 +81,7 @@ exports.createTropa = async (req, res) => {
     id_titular_faena,
     n_tropa,
     id_departamento,
+    id_localidad,
     id_productor,
     id_planta,
   } = req.body;
@@ -104,9 +105,9 @@ exports.createTropa = async (req, res) => {
       `INSERT INTO tropa (
         dte_dtu, guia_policial, fecha_alta, fecha_ingreso,
         id_titular_faena, n_tropa,
-        id_departamento, id_productor, id_planta
+        id_departamento, id_productor, id_planta, id_localidad
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
       RETURNING id_tropa AS id`,
       [
         dte_dtu,
@@ -118,6 +119,7 @@ exports.createTropa = async (req, res) => {
         id_departamento,
         id_productor,
         id_planta,
+        id_localidad || null,
       ],
     );
 
@@ -161,18 +163,21 @@ exports.getById = async (req, res) => {
         t.fecha_alta,
         t.fecha_ingreso,
         t.id_departamento,
+        t.id_localidad,
         t.id_productor,
         t.id_planta,
         t.id_titular_faena,
         tf.nombre AS titular,
         p.nombre AS planta,
         pr.nombre AS productor,
-        d.nombre_departamento AS departamento
+        d.nombre_departamento AS departamento,
+        l.nombre AS localidad
       FROM tropa t
       LEFT JOIN titular_faena tf ON t.id_titular_faena = tf.id_titular_faena
       LEFT JOIN planta p ON t.id_planta = p.id_planta
       LEFT JOIN productor pr ON t.id_productor = pr.id_productor
       LEFT JOIN departamento d ON t.id_departamento = d.id_departamento
+      LEFT JOIN localidad l ON t.id_localidad = l.id_localidad
       WHERE t.id_tropa = $1
     `,
       [parseInt(tropaId, 10)],
@@ -514,6 +519,7 @@ exports.updateTropa = async (req, res) => {
     id_titular_faena,
     n_tropa,
     id_departamento,
+    id_localidad,
     id_productor,
     id_planta,
   } = req.body;
@@ -562,7 +568,10 @@ exports.updateTropa = async (req, res) => {
         n_tropa = COALESCE($6, n_tropa),
         id_departamento = COALESCE($7, id_departamento),
         id_productor = COALESCE($8, id_productor),
-        id_planta = COALESCE($9, id_planta)
+        id_planta = COALESCE($9, id_planta),
+        -- La localidad es opcional: solo se modifica si el cliente la envía.
+        -- Enviar vacío ("") la quita (queda en null).
+        id_localidad = CASE WHEN $11::boolean THEN $12::integer ELSE id_localidad END
        WHERE id_tropa = $10
        RETURNING id_tropa AS id`,
       [
@@ -576,6 +585,8 @@ exports.updateTropa = async (req, res) => {
         id_productor || null,
         id_planta || null,
         tropaIdNum,
+        id_localidad !== undefined,
+        id_localidad ? Number(id_localidad) : null,
       ],
     );
 
