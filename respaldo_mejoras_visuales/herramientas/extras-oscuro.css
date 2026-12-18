@@ -1,0 +1,164 @@
+/*
+ * MODO OSCURO - SIFADECO
+ * Se activa con la clase "modo-oscuro" en <html> (botón en el menú de perfil).
+ * Solo afecta la pantalla (@media screen): al imprimir informes se mantienen los colores claros.
+ *
+ * Cómo funciona: en lugar de agregar variantes "dark:" en cada pantalla, este archivo
+ * redefine los colores claros de Tailwind (bg-white, text-gray-700, border-gray-200,
+ * bg-green-50, etc.) con su equivalente oscuro cuando el modo está activo.
+ * Las reglas generadas usan :where(html.modo-oscuro) para tener el mismo peso que Tailwind
+ * (así los hover/focus propios de cada botón siguen funcionando).
+ * La sección "generadas" se armó recorriendo las clases que usa el sistema; si en el
+ * futuro se usa un color claro nuevo y no se ve bien en oscuro, agregar su regla acá.
+ *
+ * Para quitar el modo oscuro: borrar este archivo y su import en src/main.jsx.
+ */
+
+@media screen {
+  html.modo-oscuro {
+    color-scheme: dark;
+  }
+  html.modo-oscuro body {
+    background-color: #1f1f1f;
+    color: #e5e5e5;
+  }
+
+  /* ===== Fondo de las páginas: gris oscuro (contenido en tarjetas gris más claro) ===== */
+  html.modo-oscuro .min-h-screen.bg-gray-50,
+  html.modo-oscuro .min-h-screen.bg-slate-50 {
+    background-color: #262626;
+  }
+
+  /* ===== Marco del sistema: encabezado, menú lateral y pie en gris muy oscuro =====
+     (marcados con la clase "barra-sistema" en Header.jsx, Sidebar.jsx y Footer.jsx) */
+  html.modo-oscuro .barra-sistema {
+    background-image: none;
+    background-color: #171717;
+  }
+  html.modo-oscuro header.barra-sistema {
+    border-bottom: 2px solid rgba(34, 197, 94, 0.55);
+  }
+  html.modo-oscuro aside.barra-sistema {
+    border-right: 1px solid #2e2e2e;
+  }
+  /* Opción activa del menú / encabezado (en claro es una pastilla blanca) */
+  html.modo-oscuro .barra-sistema .bg-white.text-primary {
+    background-color: rgba(34, 197, 94, 0.16);
+    color: #4ade80;
+    box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.35);
+  }
+
+  /* Color de borde por defecto (clase "border" sin color): gris oscuro.
+     :where() lo deja con prioridad mínima, así cualquier border-<color> sigue mandando */
+  :where(html.modo-oscuro) *,
+  :where(html.modo-oscuro) ::before,
+  :where(html.modo-oscuro) ::after {
+    border-color: #474747;
+  }
+
+  /* Sombras un poco más marcadas sobre fondo oscuro */
+  html.modo-oscuro .shadow,
+  html.modo-oscuro .shadow-md,
+  html.modo-oscuro .shadow-lg,
+  html.modo-oscuro .shadow-xl,
+  html.modo-oscuro .shadow-2xl {
+    --tw-shadow-color: rgba(0, 0, 0, 0.45);
+    --tw-shadow: var(--tw-shadow-colored);
+  }
+
+  /* Campos nativos sin clase de fondo */
+  html.modo-oscuro input:not([type='checkbox']):not([type='radio']):not([class*='bg-']),
+  html.modo-oscuro select:not([class*='bg-']),
+  html.modo-oscuro textarea:not([class*='bg-']) {
+    background-color: #242424;
+    color: #f5f5f5;
+  }
+  html.modo-oscuro input::placeholder,
+  html.modo-oscuro textarea::placeholder {
+    color: #8a8a8a;
+  }
+  /* Icono del calendario/reloj de los campos de fecha y hora: con color-scheme dark el
+     navegador ya lo dibuja claro; se lo deja bien visible (sin invertirlo de nuevo) */
+  html.modo-oscuro input[type='date']::-webkit-calendar-picker-indicator,
+  html.modo-oscuro input[type='time']::-webkit-calendar-picker-indicator,
+  html.modo-oscuro input[type='datetime-local']::-webkit-calendar-picker-indicator {
+    filter: brightness(1.6);
+    opacity: 1;
+    cursor: pointer;
+  }
+
+  /* Filas de tropas con más de 2 días sin faenar (Tropas a Faenar): rojo oscuro */
+  html.modo-oscuro .bg-red-300 {
+    background-color: #7f1d1d;
+  }
+  html.modo-oscuro .hover\:bg-red-400:hover {
+    background-color: #991b1b;
+  }
+  html.modo-oscuro .border-red-400 {
+    border-color: #b91c1c;
+  }
+
+  /* ===== Desplegables (react-select): sus estilos vienen en JS, se pisan por nombre ===== */
+  html.modo-oscuro [class*='css-'][class*='-control'] {
+    background-color: #242424;
+    border-color: #474747;
+  }
+  html.modo-oscuro [class*='css-'][class*='-control']:hover {
+    border-color: #22c55e;
+  }
+  html.modo-oscuro [class*='css-'][class*='-menu'] {
+    background-color: #313131;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  }
+  html.modo-oscuro [class*='css-'][class*='-option'] {
+    background-color: transparent;
+    color: #e5e5e5;
+  }
+  html.modo-oscuro [class*='css-'][class*='-option']:hover,
+  html.modo-oscuro [class*='css-'][class*='-option']:active {
+    background-color: rgba(34, 197, 94, 0.18);
+    color: #bbf7d0;
+  }
+  html.modo-oscuro [class*='css-'][class*='-option'][aria-selected='true'] {
+    background-color: rgba(34, 197, 94, 0.28);
+    color: #f0fdf4;
+  }
+  html.modo-oscuro [class*='css-'][class*='-singleValue'],
+  html.modo-oscuro [class*='css-'][class*='-input'],
+  html.modo-oscuro [class*='css-'][class*='-multiValue'] {
+    color: #f5f5f5;
+  }
+  html.modo-oscuro [class*='css-'][class*='-placeholder'],
+  html.modo-oscuro [class*='css-'][class*='-NoOptionsMessage'] {
+    color: #a3a3a3;
+  }
+  html.modo-oscuro [class*='css-'][class*='-indicatorContainer'] {
+    color: #a3a3a3;
+  }
+
+  /* ===== Gráficos de los informes (recharts) ===== */
+  html.modo-oscuro .recharts-text,
+  html.modo-oscuro .recharts-cartesian-axis-tick-value {
+    fill: #d4d4d4;
+  }
+  html.modo-oscuro .recharts-cartesian-axis-line,
+  html.modo-oscuro .recharts-cartesian-axis-tick-line {
+    stroke: #6b6b6b;
+  }
+  html.modo-oscuro .recharts-cartesian-grid line {
+    stroke: #474747;
+  }
+  html.modo-oscuro .recharts-default-tooltip {
+    background-color: #313131 !important;
+    border-color: #474747 !important;
+    color: #e5e5e5;
+  }
+  html.modo-oscuro .recharts-legend-item-text {
+    color: #d4d4d4 !important;
+  }
+
+  /* Barras de desplazamiento */
+  html.modo-oscuro * {
+    scrollbar-color: #575757 transparent;
+  }
+}

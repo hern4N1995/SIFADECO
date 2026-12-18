@@ -1,5 +1,6 @@
 // controllers/tropa.controller.js
 const pool = require('../db');
+const { esAdmin } = require('../config/roles');
 
 /*
   Controlador de Tropas - versión corregida y consistente:
@@ -8,9 +9,34 @@ const pool = require('../db');
   - Validaciones robustas de parámetros y manejo de errores claro.
 */
 
-/* Obtener todas las tropas */
+/*
+  Planta que puede ver el usuario de la sesión:
+    - admin / superadmin -> null (todas las plantas)
+    - resto              -> su id_planta (del token o, si no viene, de la tabla usuario)
+  Devuelve { todas: true } o { idPlanta } ; idPlanta puede ser null si no tiene planta asignada.
+*/
+async function plantaDeSesion(req) {
+  if (esAdmin(req.user?.rol)) return { todas: true };
+  let idPlanta = req.user?.id_planta ?? null;
+  if (!idPlanta && req.user?.id_usuario) {
+    const uRes = await pool.query(
+      `SELECT id_planta FROM usuario WHERE id_usuario = $1 LIMIT 1`,
+      [req.user.id_usuario],
+    );
+    idPlanta = uRes.rows[0]?.id_planta ?? null;
+  }
+  return { todas: false, idPlanta };
+}
+
+/* Obtener todas las tropas (admin: todas las plantas; resto: solo la suya) */
 exports.getAll = async (req, res) => {
   try {
+    const alcance = await plantaDeSesion(req);
+    // Usuario sin planta asignada: no ve tropas (antes el filtro se hacía en el navegador)
+    if (!alcance.todas && !alcance.idPlanta) return res.json([]);
+    const params = alcance.todas ? [] : [alcance.idPlanta];
+    const filtroPlanta = alcance.todas ? '' : 'WHERE t.id_planta = $1';
+
     const result = await pool.query(`
       SELECT
         t.id_tropa AS id,
@@ -35,11 +61,99 @@ exports.getAll = async (req, res) => {
       LEFT JOIN departamento d ON t.id_departamento = d.id_departamento
       LEFT JOIN localidad l ON t.id_localidad = l.id_localidad
       LEFT JOIN planta p ON t.id_planta = p.id_planta
+      ${filtroPlanta}
       ORDER BY t.fecha_alta DESC
-    `);
+    `, params);
     res.json(result.rows);
   } catch (err) {
     console.error('Error al obtener tropas:', err);
+    res.status(500).json({ error: 'Error interno del servidor' });
+  }
+};
+
+/*
+  Tropas con animales pendientes de faena (vista "Tropas a Faenar").
+  Antes el frontend pedía /tropas y luego /tropas/:id/detalle-agrupado por CADA tropa
+  (cientos/miles de peticiones). Esta consulta resuelve todo en una sola ida a la base,
+  con el mismo cálculo que getDetalleAgrupado:
+    remanente por (especie, categoría) = cargados - faenados, nunca menor a 0
+    total_a_faenar = suma de esos remanentes; solo se devuelven tropas con total > 0.
+  Admin / superadmin ven todas las plantas; el resto, solo la suya.
+*/
+exports.getAFaenar = async (req, res) => {
+  try {
+    const alcance = await plantaDeSesion(req);
+    if (!alcance.todas && !alcance.idPlanta) {
+      return res.status(404).json({ error: 'Usuario sin planta asignada' });
+    }
+    const idPlanta = alcance.todas ? null : alcance.idPlanta;
+
+    const params = idPlanta ? [idPlanta] : [];
+    const filtroPlanta = idPlanta ? 'WHERE t.id_planta = $1' : '';
+
+    const result = await pool.query(
+      `
+      WITH tropas_base AS (
+        SELECT t.id_tropa
+        FROM tropa t
+        ${filtroPlanta}
+      ),
+      cargados AS (
+        SELECT td.id_tropa, td.id_especie, td.id_cat_especie, SUM(td.cantidad) AS total
+        FROM tropa_detalle td
+        JOIN tropas_base tb ON tb.id_tropa = td.id_tropa
+        GROUP BY td.id_tropa, td.id_especie, td.id_cat_especie
+      ),
+      faenados AS (
+        SELECT td.id_tropa, td.id_especie, td.id_cat_especie, SUM(fd.cantidad_faena) AS faenada
+        FROM faena_detalle fd
+        JOIN tropa_detalle td ON td.id_tropa_detalle = fd.id_tropa_detalle
+        JOIN tropas_base tb ON tb.id_tropa = td.id_tropa
+        GROUP BY td.id_tropa, td.id_especie, td.id_cat_especie
+      ),
+      por_tropa AS (
+        SELECT
+          c.id_tropa,
+          SUM(GREATEST(c.total - COALESCE(f.faenada, 0), 0))::int AS total_a_faenar,
+          MIN(e.descripcion) AS especie
+        FROM cargados c
+        LEFT JOIN faenados f
+          ON f.id_tropa = c.id_tropa
+         AND f.id_especie = c.id_especie
+         AND f.id_cat_especie = c.id_cat_especie
+        LEFT JOIN especie e ON e.id_especie = c.id_especie
+        GROUP BY c.id_tropa
+      )
+      SELECT
+        t.id_tropa AS id,
+        t.n_tropa,
+        t.fecha_alta,
+        t.fecha_ingreso,
+        t.dte_dtu,
+        t.guia_policial,
+        tf.nombre AS titular,
+        pr.nombre AS productor_nombre,
+        d.nombre_departamento AS departamento,
+        l.nombre AS localidad,
+        p.id_planta,
+        p.nombre AS planta_nombre,
+        pt.especie,
+        pt.total_a_faenar
+      FROM por_tropa pt
+      JOIN tropa t ON t.id_tropa = pt.id_tropa
+      LEFT JOIN titular_faena tf ON t.id_titular_faena = tf.id_titular_faena
+      LEFT JOIN productor pr ON t.id_productor = pr.id_productor
+      LEFT JOIN departamento d ON t.id_departamento = d.id_departamento
+      LEFT JOIN localidad l ON t.id_localidad = l.id_localidad
+      LEFT JOIN planta p ON t.id_planta = p.id_planta
+      WHERE pt.total_a_faenar > 0
+      ORDER BY t.fecha_ingreso DESC NULLS LAST, t.id_tropa DESC
+      `,
+      params,
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error('Error al obtener tropas a faenar:', err);
     res.status(500).json({ error: 'Error interno del servidor' });
   }
 };

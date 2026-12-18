@@ -18,11 +18,19 @@ exports.verificarToken = (req, res, next) => {
     }
     const decoded = jwt.verify(token, JWT_SECRET);
 
-    // Verificar inactividad: si la sesión existe y supera el límite, rechazar
-    if (!sessionManager.isActive(token)) {
+    // Verificar inactividad
+    const estado = sessionManager.estadoSesion(token);
+    if (estado === 'vencida') {
+      // Se deja registrada como vencida (no se borra) para que siga siendo rechazada
       console.warn('[AUTH] Sesión inactiva por más de 2 horas para token:', token?.slice?.(0,10));
-      sessionManager.removeSession(token);
       return res.status(401).json({ message: 'Sesión cerrada por inactividad' });
+    }
+    if (estado === 'desconocida') {
+      // Token válido pero el servidor no lo conoce: el backend se reinició y perdió
+      // las sesiones en memoria. Se vuelve a registrar en lugar de sacar al usuario.
+      // (El navegador sigue controlando las 2 horas de inactividad por su lado.)
+      console.warn('[AUTH] Sesión no registrada (posible reinicio del servidor); se re-registra:', token?.slice?.(0,10));
+      sessionManager.addSession(token);
     }
 
     // Actualizar último acceso y adjuntar usuario

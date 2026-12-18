@@ -4,6 +4,7 @@ import Select from 'react-select';
 import api from 'src/services/api';
 import { useConfirm } from 'src/components/useConfirm';
 import AppNotification from 'src/components/AppNotification';
+import { HiOutlineBarsArrowDown, HiOutlineBarsArrowUp, HiOutlineCalendarDays, HiOutlineClock, HiOutlineMapPin, HiOutlinePencilSquare, HiOutlinePlus, HiOutlineTrash, HiXMark } from 'react-icons/hi2';
 
 /* ---------- SelectField (estilos consistentes) ---------- */
 function SelectField({
@@ -112,7 +113,7 @@ function Modal({ title, children, onClose }) {
           onClick={onClose}
           className="absolute top-3 right-3 text-gray-500 hover:text-gray-700"
         >
-          ✖
+          <HiXMark size={20} aria-hidden="true" />
         </button>
         {title && <h3 className="text-lg font-semibold mb-4">{title}</h3>}
         {children}
@@ -215,10 +216,10 @@ const inputClass =
   'w-full border-2 border-gray-200 rounded-lg px-4 py-3 text-sm bg-gray-50 transition-all duration-200 focus:border-green-500 focus:ring-4 focus:ring-green-100 focus:outline-none hover:border-green-300';
 
 const ORDENAMIENTOS = [
-  { key: 'recientes', label: '🔄 Recientes', title: 'Más recientes primero' },
-  { key: 'antiguos', label: '📅 Antiguos', title: 'Más antiguos primero' },
-  { key: 'az', label: '🔤 A-Z', title: 'Alfabético A-Z' },
-  { key: 'za', label: '🔤 Z-A', title: 'Alfabético Z-A' },
+  { key: 'recientes', label: 'Recientes', icon: HiOutlineClock, title: 'Más recientes primero' },
+  { key: 'antiguos', label: 'Antiguos', icon: HiOutlineCalendarDays, title: 'Más antiguos primero' },
+  { key: 'az', label: 'A-Z', icon: HiOutlineBarsArrowDown, title: 'Alfabético A-Z' },
+  { key: 'za', label: 'Z-A', icon: HiOutlineBarsArrowUp, title: 'Alfabético Z-A' },
 ];
 
 /* ---------- Componente principal ---------- */
@@ -468,7 +469,7 @@ export default function LocalidadAdmin() {
       {dialogoConfirmacion}
       <div className="max-w-6xl mx-auto space-y-8">
         <h1 className="text-2xl md:text-3xl font-extrabold text-gray-800 text-center drop-shadow">
-          📍 Administración de Localidades
+          <HiOutlineMapPin className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />Administración de Localidades
         </h1>
 
         <AppNotification
@@ -511,7 +512,7 @@ export default function LocalidadAdmin() {
                 onClick={abrirAlta}
                 className="w-full px-4 py-3 rounded-lg font-semibold transition shadow bg-green-600 text-white hover:bg-green-700"
               >
-                ➕ Agregar Localidad
+                <HiOutlinePlus className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Agregar Localidad
               </button>
             </div>
           </div>
@@ -536,7 +537,7 @@ export default function LocalidadAdmin() {
                   }`}
                   title={o.title}
                 >
-                  {o.label}
+                  {o.icon && <o.icon className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />}{o.label}
                 </button>
               ))}
             </div>
@@ -574,15 +575,15 @@ export default function LocalidadAdmin() {
                     <div className="flex gap-2 ml-2">
                       <button
                         onClick={() => abrirEdicion(r)}
-                        className="px-3 py-2 rounded-lg bg-yellow-600 text-white text-sm hover:bg-yellow-700 transition"
+                        className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-amber-50 hover:bg-amber-100 text-amber-700"
                       >
-                        ✏️
+                        <HiOutlinePencilSquare size={16} title="Editar" />
                       </button>
                       <button
                         onClick={() => eliminar(r)}
-                        className="px-3 py-2 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700 transition"
+                        className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-red-50 hover:bg-red-100 text-red-700"
                       >
-                        🗑️
+                        <HiOutlineTrash size={16} title="Eliminar" />
                       </button>
                     </div>
                   </div>
@@ -593,7 +594,7 @@ export default function LocalidadAdmin() {
         ) : (
           <div className="overflow-x-auto rounded-xl ring-1 ring-gray-200 shadow-xl">
             <table className="min-w-full text-sm text-gray-700">
-              <thead className="bg-green-700 text-white uppercase tracking-wider text-xs">
+              <thead className="bg-green-700 text-white text-[13px] font-semibold">
                 <tr>
                   <th className="px-4 py-3 text-left font-semibold">Provincia</th>
                   <th className="px-4 py-3 text-left font-semibold">Departamento</th>
@@ -622,15 +623,15 @@ export default function LocalidadAdmin() {
                         <div className="flex justify-center gap-2">
                           <button
                             onClick={() => abrirEdicion(r)}
-                            className="px-3 py-2 rounded-lg bg-yellow-600 text-white text-sm hover:bg-yellow-700 transition whitespace-nowrap"
+                            className="whitespace-nowrap px-3 py-1.5 rounded-md text-sm font-medium transition bg-amber-50 hover:bg-amber-100 text-amber-700"
                           >
-                            ✏️ Editar
+                            <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Editar
                           </button>
                           <button
                             onClick={() => eliminar(r)}
-                            className="px-3 py-2 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700 transition whitespace-nowrap"
+                            className="whitespace-nowrap px-3 py-1.5 rounded-md text-sm font-medium transition bg-red-50 hover:bg-red-100 text-red-700"
                           >
-                            🗑️ Eliminar
+                            <HiOutlineTrash className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Eliminar
                           </button>
                         </div>
                       </td>

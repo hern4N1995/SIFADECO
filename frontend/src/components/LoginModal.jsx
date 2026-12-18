@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { AiOutlineEye, AiOutlineEyeInvisible } from 'react-icons/ai';
 import api from 'src/services/api';
 import { LAST_ACTIVITY_KEY } from '../utils/auth';
+import { HiOutlineLockClosed } from 'react-icons/hi2';
 
 export default function LoginModal({ isOpen, onClose }) {
   const [email, setEmail] = useState('');
@@ -111,7 +112,7 @@ export default function LoginModal({ isOpen, onClose }) {
         </button>
 
         <div className="text-center mb-6">
-          <h2 className="text-3xl font-bold text-gray-800">🔐 Iniciar sesión</h2>
+          <h2 className="text-3xl font-bold text-gray-800"><HiOutlineLockClosed className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />Iniciar sesión</h2>
           <p className="text-sm text-gray-600 mt-1">Accedé a SIFADECO con tu cuenta</p>
         </div>
 

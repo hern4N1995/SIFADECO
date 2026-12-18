@@ -4,6 +4,7 @@ import Select from 'react-select';
 import api from 'src/services/api';
 import { useConfirm } from 'src/components/useConfirm';
 import AppNotification from 'src/components/AppNotification';
+import { HiOutlineBarsArrowDown, HiOutlineBarsArrowUp, HiOutlineCalendarDays, HiOutlineClock, HiOutlinePencilSquare, HiOutlinePlus, HiOutlineSquares2X2, HiOutlineTrash, HiXMark } from 'react-icons/hi2';
 
 /* ---------- SelectField (estilos consistentes) ---------- */
 function SelectField({
@@ -111,7 +112,7 @@ function Modal({ title, children, onClose }) {
           onClick={onClose}
           className="absolute top-3 right-3 text-gray-500 hover:text-gray-700"
         >
-          ✖
+          <HiXMark size={20} aria-hidden="true" />
         </button>
         {title && <h3 className="text-lg font-semibold mb-4">{title}</h3>}
         {children}
@@ -675,7 +676,7 @@ export default function DepartamentoAdmin() {
       {dialogoConfirmacion}
       <div className="max-w-6xl mx-auto space-y-8">
         <h1 className="text-2xl md:text-3xl font-extrabold text-gray-800 text-center drop-shadow">
-          🗂️ Administración de Departamentos
+          <HiOutlineSquares2X2 className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />Administración de Departamentos
         </h1>
 
         <AppNotification
@@ -737,7 +738,7 @@ export default function DepartamentoAdmin() {
                     : 'bg-green-600 text-white hover:bg-green-700'
                 }`}
               >
-                ➕ Agregar Departamento
+                <HiOutlinePlus className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Agregar Departamento
               </button>
             </div>
           </div>
@@ -776,7 +777,7 @@ export default function DepartamentoAdmin() {
                 }`}
                 title="Más recientes primero"
               >
-                🔄 Recientes
+                <HiOutlineClock className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Recientes
               </button>
               <button
                 onClick={() => { setOrdenamiento('antiguos'); setCurrentPage(1); }}
@@ -787,7 +788,7 @@ export default function DepartamentoAdmin() {
                 }`}
                 title="Más antiguos primero"
               >
-                📅 Antiguos
+                <HiOutlineCalendarDays className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Antiguos
               </button>
               <button
                 onClick={() => { setOrdenamiento('az'); setCurrentPage(1); }}
@@ -798,7 +799,7 @@ export default function DepartamentoAdmin() {
                 }`}
                 title="Alfabético A-Z"
               >
-                🔤 A-Z
+                <HiOutlineBarsArrowDown className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />A-Z
               </button>
               <button
                 onClick={() => { setOrdenamiento('za'); setCurrentPage(1); }}
@@ -809,7 +810,7 @@ export default function DepartamentoAdmin() {
                 }`}
                 title="Alfabético Z-A"
               >
-                🔤 Z-A
+                <HiOutlineBarsArrowUp className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Z-A
               </button>
             </div>
           </div>
@@ -840,17 +841,17 @@ export default function DepartamentoAdmin() {
                     <div className="flex gap-2 ml-2">
                       <button
                         onClick={() => openEdit(r)}
-                        className="px-3 py-2 rounded-lg bg-yellow-600 text-white text-sm hover:bg-yellow-700 transition"
+                        className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-amber-50 hover:bg-amber-100 text-amber-700"
                       >
-                        ✏️
+                        <HiOutlinePencilSquare size={16} title="Editar" />
                       </button>
                       <button
                         onClick={() =>
                           eliminarDepartamento(r.id_departamento ?? r.id)
                         }
-                        className="px-3 py-2 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700 transition"
+                        className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-red-50 hover:bg-red-100 text-red-700"
                       >
-                        🗑️
+                        <HiOutlineTrash size={16} title="Eliminar" />
                       </button>
                     </div>
                   </div>
@@ -861,7 +862,7 @@ export default function DepartamentoAdmin() {
         ) : (
           <div className="overflow-x-auto rounded-xl ring-1 ring-gray-200 shadow-xl">
             <table className="min-w-full text-sm text-gray-700">
-              <thead className="bg-green-700 text-white uppercase tracking-wider text-xs">
+              <thead className="bg-green-700 text-white text-[13px] font-semibold">
                 <tr>
                   <th className="px-4 py-3 text-left font-semibold">
                     Provincia
@@ -895,17 +896,17 @@ export default function DepartamentoAdmin() {
                         <div className="flex justify-center gap-2">
                           <button
                             onClick={() => openEdit(r)}
-                            className="px-3 py-2 rounded-lg bg-yellow-600 text-white text-sm hover:bg-yellow-700 transition"
+                            className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-amber-50 hover:bg-amber-100 text-amber-700"
                           >
-                            ✏️ Editar
+                            <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Editar
                           </button>
                           <button
                             onClick={() =>
                               eliminarDepartamento(r.id_departamento ?? r.id)
                             }
-                            className="px-3 py-2 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700 transition"
+                            className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-red-50 hover:bg-red-100 text-red-700"
                           >
-                            🗑️ Eliminar
+                            <HiOutlineTrash className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Eliminar
                           </button>
                         </div>
                       </td>

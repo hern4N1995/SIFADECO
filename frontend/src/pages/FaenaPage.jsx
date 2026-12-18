@@ -1,10 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Select from 'react-select';
-import { esAdmin } from '../utils/roles';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
-import { isPlainLeftClick } from '../utils/navigation';
+import { isPlainLeftClick, esClicDeFila } from '../utils/navigation';
 import FloatingHorizontalScrollbar from '../components/FloatingHorizontalScrollbar';
+import ModalAccessible from '../components/ModalAccessible';
+import InformeTropa from './InformeTropa';
+import PageTitle from '../components/PageTitle';
+import { HiOutlineClipboardDocumentList, HiOutlineExclamationTriangle, HiOutlineClipboardDocumentCheck } from 'react-icons/hi2';
+import TableSkeleton from '../components/TableSkeleton';
+import FiltroPlanta from '../components/FiltroPlanta';
 
 const useMediaQuery = (query) => {
   const [matches, setMatches] = useState(
@@ -139,12 +144,19 @@ const FaenaPage = () => {
   const [tropas, setTropas] = useState([]);
   const [filtroBusqueda, setFiltroBusqueda] = useState('');
   const [filterDesde, setFilterDesde] = useState('');
+  // Filtro de planta (solo visible para Admin / Superadmin); '' = todas
+  const [filtroPlanta, setFiltroPlanta] = useState('');
   const [filterHasta, setFilterHasta] = useState('');
   const [sortField, setSortField] = useState('fecha'); // 'fecha' | 'n_tropa'
   const [sortOrder, setSortOrder] = useState('desc'); // 'asc' | 'desc'
   const [totalFaenar, setTotalFaenar] = useState(0);
   const [loading, setLoading] = useState(true);
   const [redirigiendoId, setRedirigiendoId] = useState(null);
+  // Resumen de tropa (se abre con clic en la fila / tarjeta)
+  const [tropaResumenId, setTropaResumenId] = useState(null);
+  const abrirResumen = (e, t) => {
+    if (t?.id_tropa && esClicDeFila(e)) setTropaResumenId(t.id_tropa);
+  };
   const [currentPage, setCurrentPage] = useState(1);
   const [rol, setRol] = useState(null);
   const [plantaDelUsuario, setPlantaDelUsuario] = useState(null);
@@ -251,12 +263,11 @@ const FaenaPage = () => {
 
       setLoading(true);
       try {
-        // Si es admin, obtener todas las tropas; si no, filtradas por su planta
-        const endpoint = esAdmin(rol) ? '/tropas' : '/tropas/por-planta';
-        console.log('[FaenaPage] Usando endpoint:', endpoint, 'Rol:', rol);
+        // Una sola consulta: el servidor ya calcula especie y total a faenar de cada tropa
+        // (antes se pedía el detalle de cada tropa por separado, muy lento para admin).
+        // El servidor decide por el rol: admin/superadmin todas las plantas, el resto la suya.
+        const res = await api.get('/tropas/a-faenar', { signal: controller.signal });
 
-        const res = await api.get(endpoint, { signal: controller.signal });
-        
         if (!isMounted) return;
 
         const data = Array.isArray(res.data)
@@ -264,85 +275,9 @@ const FaenaPage = () => {
           : Array.isArray(res.data?.data)
           ? res.data.data
           : [];
-        const basics = data.map(normalizeBasic);
-
-        // Usar batching para obtener detalles: máximo 10 peticiones paralelas
-        const batchSize = 10;
-        const detalleMap = new Map();
-
-        for (let i = 0; i < basics.length; i += batchSize) {
-          if (!isMounted) return;
-
-          const batch = basics.slice(i, i + batchSize);
-          const batchNum = Math.floor(i / batchSize) + 1;
-          const totalBatches = Math.ceil(basics.length / batchSize);
-          
-          console.log(`[FaenaPage] Batch ${batchNum}/${totalBatches} (${batch.length} tropas)`);
-          
-          const batchPromises = batch.map((t) =>
-            api
-              .get(`/tropas/${t.id_tropa}/detalle-agrupado`, { signal: controller.signal })
-              .then((r) => ({ status: 'fulfilled', id: t.id_tropa, data: r.data }))
-              .catch((err) => {
-                console.warn(`[FaenaPage] getDetalleAgrupado failed for tropa ${t.id_tropa}`);
-                return { status: 'rejected', id: t.id_tropa, error: err };
-              })
-          );
-
-          const detalles = await Promise.allSettled(batchPromises);
-
-          // Procesar resultados
-          for (const p of detalles) {
-            if (p.status === 'fulfilled' && p.value?.status === 'fulfilled' && p.value?.data) {
-              detalleMap.set(p.value.id, p.value.data);
-            }
-          }
-
-          // Delay pequeño entre batches (50ms) para no sobrecargar servidor
-          if (i + batchSize < basics.length) {
-            await new Promise((resolve) => setTimeout(resolve, 50));
-          }
-        }
-
-        if (!isMounted) return;
-
-        // Consolidar: combinar info de tropa + detalle
-        const consolidated = basics.map((t) => {
-          const det = detalleMap.get(t.id_tropa) ?? null;
-          if (!det) return t;
-
-          let categorias = [];
-          if (Array.isArray(det.categorias)) categorias = det.categorias;
-          else if (Array.isArray(det)) categorias = det;
-          else if (Array.isArray(det.data)) categorias = det.data;
-
-          let especie = t.especie;
-          if (!especie && categorias.length > 0) {
-            const first = categorias.find(
-              (c) =>
-                c.especie ||
-                c.nombre_especie ||
-                c.nombre_categoria ||
-                c.especie_nombre
-            );
-            especie =
-              first?.especie ??
-              first?.nombre_especie ??
-              first?.especie_nombre ??
-              null;
-          }
-
-          // Calcular total: suma de remanentes (lo que falta faenar)
-          const total = categorias.reduce(
-            (sum, c) => sum + (Number(c.remanente ?? c.cantidad ?? 0) || 0),
-            0
-          );
-
-          return {
-            ...t,
-            especie: especie || 'Especie',
-            total_a_faenar: total != null ? Number(total) : t.total_a_faenar,
-          };
+        const consolidated = data.map((r) => {
+          const t = normalizeBasic(r);
+          return { ...t, especie: t.especie || 'Especie' };
         });
 
         // Filtrar según criterio: si total_a_faenar existe, mostrar >0
@@ -479,6 +414,10 @@ const FaenaPage = () => {
       .replace(/[\u0300-\u036f]/g, '');
 
   const tropasFiltradas = tropas.filter((t) => {
+    if (filtroPlanta) {
+      const idPlanta = t.__raw?.id_planta ?? t.planta?.id ?? null;
+      if (String(idPlanta) !== String(filtroPlanta)) return false;
+    }
     const query = normalizeText(filtroBusqueda.trim());
     if (!query) return true;
 
@@ -542,11 +481,12 @@ const FaenaPage = () => {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [filtroBusqueda, rowsPerPage, filterDesde, filterHasta, sortField, sortOrder]);
+  }, [filtroBusqueda, rowsPerPage, filterDesde, filterHasta, filtroPlanta, sortField, sortOrder]);
 
   const TropaCard = ({ t }) => (
     <div
-      className={`rounded-xl shadow border mb-3 ${
+      onClick={(e) => abrirResumen(e, t)}
+      className={`rounded-xl shadow border mb-3 cursor-pointer ${
         esTropaVencida(t)
           ? 'bg-red-300 border-red-400 border-l-4 border-l-red-500'
           : 'bg-white border-slate-200'
@@ -592,13 +532,13 @@ const FaenaPage = () => {
           to={faenarPath(t)}
           onClick={(e) => handleFaenarClick(e, t)}
           aria-disabled={redirigiendoId === t.id_tropa}
-          className={`inline-block text-sm px-3 py-2 rounded font-semibold transition ${
+          className={`inline-block px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap ${
             redirigiendoId === t.id_tropa
-              ? 'bg-green-300 text-white cursor-not-allowed pointer-events-none'
-              : 'bg-green-700 text-white hover:bg-green-800'
+              ? 'bg-green-50 text-green-400 cursor-not-allowed pointer-events-none'
+              : 'bg-green-50 text-green-700 hover:bg-green-100'
           }`}
         >
-          {redirigiendoId === t.id_tropa ? 'Redirigiendo...' : 'Faenar'}
+          <HiOutlineClipboardDocumentCheck className="inline-block align-[-3px] mr-1" aria-hidden="true" />{redirigiendoId === t.id_tropa ? 'Redirigiendo...' : 'Faenar'}
         </Link>
       </div>
     </div>
@@ -613,9 +553,9 @@ const FaenaPage = () => {
   return (
     <div className="w-full min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 px-3 py-6 sm:px-4 sm:py-8 lg:px-6 overflow-x-hidden box-border">
       <header className="mb-4">
-        <h1 className="text-2xl md:text-3xl font-extrabold text-center text-slate-800 drop-shadow mb-6">
-          📋 Tropas a Faenar
-        </h1>
+        <PageTitle icon={HiOutlineClipboardDocumentList} subtitle="Tropas con animales pendientes de faena">
+          Tropas a Faenar
+        </PageTitle>
 
         <div className="bg-white rounded-xl border border-gray-100 p-3 sm:p-4 mb-4">
           <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-end justify-between flex-wrap">
@@ -682,11 +622,14 @@ const FaenaPage = () => {
                   />
                   {isRangeInvalid && (
                     <p className="text-red-600 text-xs mt-1 font-medium">
-                      ⚠️ "Hasta" no puede ser anterior a "Desde"
+                      <HiOutlineExclamationTriangle className="inline-block align-[-3px] mr-1" aria-hidden="true" />"Hasta" no puede ser anterior a "Desde"
                     </p>
                   )}
                 </div>
               </div>
+
+              {/* Planta: solo Admin / Superadmin */}
+              <FiltroPlanta value={filtroPlanta} onChange={setFiltroPlanta} />
 
               {/* Búsqueda y Ordenamiento */}
               <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto items-start sm:items-end">
@@ -781,9 +724,7 @@ const FaenaPage = () => {
       </header>
 
       {loading ? (
-        <div className="flex justify-center items-center h-40">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-green-700" />
-        </div>
+        <TableSkeleton rows={8} columns={10} label="Cargando tropas a faenar..." />
       ) : tropasFiltradas.length === 0 ? (
         <div className="text-center text-slate-500 mt-10">
           <p className="text-lg">No hay tropas disponibles para faenar.</p>
@@ -801,7 +742,7 @@ const FaenaPage = () => {
         <div className="flex justify-center px-2 sm:px-4 w-full box-border">
           <div ref={tableScrollRef} className="floating-horizontal-scroll-container w-full overflow-x-auto rounded-xl shadow-xl ring-1 ring-slate-200 bg-white">
             <table className="w-full table-auto text-sm text-center text-slate-700">
-              <thead className="bg-green-700 text-white uppercase tracking-wider text-xs">
+              <thead className="bg-green-700 text-white text-[13px] font-semibold">
                 <tr>
                   <th className="px-3 py-2">Fecha</th>
                   <th className="px-3 py-2">DTE/DTU</th>
@@ -819,7 +760,8 @@ const FaenaPage = () => {
                 {paginatedTropas.map((t) => (
                   <tr
                     key={t.id_tropa ?? `${t.n_tropa}-${Math.random()}`}
-                    className={`border-b last:border-b-0 transition-colors ${
+                    onClick={(e) => abrirResumen(e, t)}
+                    className={`border-b last:border-b-0 transition-colors cursor-pointer ${
                       esTropaVencida(t)
                         ? 'bg-red-300 hover:bg-red-400 border-l-4 border-l-red-500'
                         : 'bg-white hover:bg-green-50'
@@ -851,13 +793,13 @@ const FaenaPage = () => {
                         to={faenarPath(t)}
                         onClick={(e) => handleFaenarClick(e, t)}
                         aria-disabled={redirigiendoId === t.id_tropa}
-                        className={`inline-block text-xs px-1 py-0.5 rounded font-semibold transition ${
+                        className={`inline-block px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap ${
                           redirigiendoId === t.id_tropa
-                            ? 'bg-green-300 text-white cursor-not-allowed pointer-events-none'
-                            : 'bg-green-100 text-green-800 hover:bg-green-200'
+                            ? 'bg-green-50 text-green-400 cursor-not-allowed pointer-events-none'
+                            : 'bg-green-50 text-green-700 hover:bg-green-100'
                         }`}
                       >
-                        {redirigiendoId === t.id_tropa
+                        <HiOutlineClipboardDocumentCheck className="inline-block align-[-3px] mr-1" aria-hidden="true" />{redirigiendoId === t.id_tropa
                           ? 'Redir...'
                           : 'Faenar'}
                       </Link>
@@ -925,6 +867,27 @@ const FaenaPage = () => {
             Siguiente →
           </button>
         </div>
+      )}
+
+      {tropaResumenId && (
+        <ModalAccessible onClose={() => setTropaResumenId(null)}>
+          <section className="mx-auto w-full max-w-5xl bg-white rounded-xl shadow-xl ring-1 ring-slate-200">
+            <header className="flex items-center justify-between gap-4 px-4 sm:px-6 py-3 border-b border-slate-200">
+              <h2 className="text-base sm:text-lg font-bold text-slate-800">
+                Resumen de tropa
+              </h2>
+              <button
+                type="button"
+                onClick={() => setTropaResumenId(null)}
+                className="rounded-md px-3 py-2 text-slate-600 hover:bg-slate-100"
+                aria-label="Cerrar resumen"
+              >
+                Cerrar
+              </button>
+            </header>
+            <InformeTropa tropaId={tropaResumenId} embedded />
+          </section>
+        </ModalAccessible>
       )}
     </div>
   );

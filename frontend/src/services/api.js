@@ -1,7 +1,19 @@
 // src/services/api.js
 import axios from 'axios';
 import { getResponseCache, getRequestDeduplicator } from './cache';
-import { clearAuthStorage } from '../utils/auth';
+import { cerrarSesionYVolver } from '../utils/auth';
+
+// Respuestas del backend que significan "no hay sesión válida".
+// (Ojo: 'Credenciales inválidas' y 'Contraseña actual incorrecta' también son 401
+// pero NO son cierre de sesión, por eso se listan los mensajes exactos.)
+function esRechazoDeSesion(status, data) {
+  const msg = data?.message || data?.error;
+  if (status === 401) {
+    return ['Sesión cerrada por inactividad', 'Token no proporcionado', 'Token inválido o expirado', 'No autenticado'].includes(msg);
+  }
+  if (status === 403) return msg === 'Token inválido o expirado';
+  return false;
+}
 
 /**
  * Determina la base del API en RUNTIME:
@@ -77,7 +89,7 @@ api.interceptors.request.use(
       }
 
       // Implementar caching para GETs
-      if (method === 'GET') {
+      if (method === 'GET' && !config.sinCache) {
         const cache = getResponseCache();
         // Generar clave de caché incluyendo query parameters
         const cacheKey = config.params
@@ -103,7 +115,7 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => {
     // Guardar en caché si es GET exitoso
-    if (response.config.method?.toUpperCase() === 'GET') {
+    if (response.config.method?.toUpperCase() === 'GET' && !response.config.sinCache) {
       // Usar la misma clave que en request interceptor
       const cacheKey = response.config.params
         ? `${response.config.url}?${new URLSearchParams(response.config.params).toString()}`
@@ -136,12 +148,19 @@ api.interceptors.response.use(
       );
 
       // Manejar errores de seguridad específicos
-      if (status === 401 && (data?.message === 'Sesión cerrada por inactividad' || data?.message === 'Token inválido o expirado')) {
-        console.warn('[AUTH] Sesión expirada por inactividad. Cerrando sesión...');
-        clearAuthStorage();
-        if (typeof window !== 'undefined') {
-          window.location.href = '/inicio';
-        }
+      // Sesión rechazada por el servidor: cerrar de verdad y volver al inicio con aviso.
+      // Solo si el usuario figuraba logueado (evita redirigir a visitantes sin cuenta).
+      const habiaSesion =
+        Boolean(error?.config?.headers?.Authorization) ||
+        Boolean(localStorage.getItem('user')) ||
+        Boolean(localStorage.getItem('token'));
+      if (esRechazoDeSesion(status, data) && habiaSesion) {
+        console.warn('[AUTH] Sesión rechazada por el servidor. Cerrando sesión...', data);
+        cerrarSesionYVolver(
+          data?.message === 'Sesión cerrada por inactividad'
+            ? 'Tu sesión se cerró por inactividad. Volvé a ingresar para continuar.'
+            : 'Tu sesión ya no es válida. Volvé a ingresar para continuar.'
+        );
       }
 
       if (status === 403 && data?.code === 'CSRF_INVALID') {

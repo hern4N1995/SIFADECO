@@ -6,6 +6,11 @@ import api from '../services/api';
 import AppNotification from 'src/components/AppNotification';
 import { formatDateForAPI, formatDateForInput as formatDateForInputUtil } from '../utils/dateFormatter';
 import FloatingHorizontalScrollbar from '../components/FloatingHorizontalScrollbar';
+import { esClicDeFila } from '../utils/navigation';
+import PageTitle from '../components/PageTitle';
+import { HiOutlineCheckCircle, HiOutlineEye, HiOutlinePencilSquare, HiOutlineScissors } from 'react-icons/hi2';
+import TableSkeleton from '../components/TableSkeleton';
+import FiltroPlanta from '../components/FiltroPlanta';
 
 /* SelectField compatible con TropaForm (react-select) */
 function SelectField({
@@ -117,7 +122,7 @@ const EDICION_FAENA_VENTANA_MS = EDICION_FAENA_VENTANA_HORAS * 60 * 60 * 1000;
 export default function FaenasRealizadasPage() {
   const tableScrollRef = useRef(null);
   const [faenas, setFaenas] = useState([]);
-  const [filtro, setFiltro] = useState({ desde: '', hasta: '', n_tropa: '' });
+  const [filtro, setFiltro] = useState({ desde: '', hasta: '', n_tropa: '', planta: '' });
   const [loading, setLoading] = useState(true);
   const [rol, setRol] = useState(null);
   const [plantaDelUsuario, setPlantaDelUsuario] = useState(null);
@@ -194,6 +199,8 @@ export default function FaenasRealizadasPage() {
         params.desde = hastaUser;
       }
       if (filtro.n_tropa?.trim()) params.n_tropa = filtro.n_tropa;
+      // Filtro de planta (solo Admin / Superadmin): lo aplica el servidor
+      if (filtro.planta) params.id_planta = filtro.planta;
 
       console.log('[FaenasRealizadasPage] Cargando con params:', params);
       
@@ -542,13 +549,13 @@ export default function FaenasRealizadasPage() {
         onClose={() => setAviso({ show: false, type: 'success', text: '' })}
       />
       <header className="mb-6">
-        <h1 className="text-2xl md:text-3xl font-extrabold text-center text-slate-800 drop-shadow mb-6">
+        <PageTitle icon={HiOutlineCheckCircle} subtitle="Faenas registradas, con su detalle y acceso a decomisos">
           Faenas Realizadas
-        </h1>
+        </PageTitle>
 
         <div className="flex justify-center mb-4">
           <div className="w-full max-w-7xl">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 items-end">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-2 items-end">
               <div className="flex flex-col">
                 <div className="flex items-center justify-between mb-1">
                   <label className="text-sm font-semibold text-slate-700">
@@ -619,6 +626,14 @@ export default function FaenasRealizadasPage() {
                 />
               </div>
 
+              {/* Planta: solo Admin / Superadmin */}
+              <FiltroPlanta
+                value={filtro.planta}
+                onChange={(id) => setFiltro((s) => ({ ...s, planta: id }))}
+                className="flex flex-col col-span-2 sm:col-span-1"
+                labelClassName="text-sm font-semibold text-slate-700 mb-1"
+              />
+
               <div style={{ minWidth: 0 }} className="col-span-1">
                 <SelectField
                   label="Orden"
@@ -670,7 +685,7 @@ export default function FaenasRealizadasPage() {
                 <div className="flex items-end gap-2">
                   <button
                     type="button"
-                    onClick={() => setFiltro({ desde: '', hasta: '', n_tropa: '' })}
+                    onClick={() => setFiltro({ desde: '', hasta: '', n_tropa: '', planta: '' })}
                     className="px-3 py-2 rounded-lg bg-slate-100 text-slate-700 text-sm hover:bg-slate-200 transition"
                   >
                     Limpiar filtros
@@ -694,9 +709,7 @@ export default function FaenasRealizadasPage() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center items-center h-40">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-green-700"></div>
-        </div>
+        <div className="max-w-7xl mx-auto"><TableSkeleton rows={8} columns={11} label="Cargando faenas..." /></div>
       ) : paginatedFaenas.length === 0 ? (
         <div className="text-center text-slate-500 mt-10">
           <p className="text-lg">No se encontraron faenas.</p>
@@ -710,7 +723,7 @@ export default function FaenasRealizadasPage() {
               style={{ WebkitOverflowScrolling: 'touch' }}
             >
               <table className="w-full text-xs text-center text-slate-700">
-                <thead className="bg-green-700 text-white uppercase tracking-wider text-[11px]">
+                <thead className="bg-green-700 text-white text-[12px] font-semibold">
                   <tr>
                     <th className="px-1.5 py-2">Fecha</th>
                     <th className="px-1.5 py-2">DTE/DTU</th>
@@ -729,7 +742,8 @@ export default function FaenasRealizadasPage() {
                   {paginatedFaenas.map((f) => (
                     <tr
                       key={f.id_faena}
-                      className="border-b last:border-b-0 transition-colors bg-white hover:bg-green-50"
+                      onClick={(e) => esClicDeFila(e) && handleVerDetalle(f.id_faena)}
+                      className="border-b last:border-b-0 transition-colors bg-white hover:bg-green-50 cursor-pointer"
                     >
                       <td className="px-1.5 py-2 text-[13px]">
                         {formatDate(f.fecha_faena)}
@@ -740,27 +754,32 @@ export default function FaenasRealizadasPage() {
                       <td className="px-1.5 py-2 text-[13px] font-semibold text-green-800">
                         {f.n_tropa}
                       </td>
-                      <td className="px-1.5 py-2 text-[13px] max-w-[110px] truncate">{f.productor}</td>
+                      {/* Textos largos: hasta 2 renglones; si no entra, "…" y el texto completo al pasar el mouse */}
+                      <td className="px-1.5 py-2 text-[13px] max-w-[130px]">
+                        <div className="line-clamp-2 break-words" title={f.productor || ''}>{f.productor}</div>
+                      </td>
                       {/* Departamento y, debajo, la localidad (opcional) para no sumar otra columna */}
                       <td
-                        className="px-1.5 py-2 text-[13px] max-w-[110px]"
+                        className="px-1.5 py-2 text-[13px] max-w-[120px]"
                         title={[f.departamento, f.localidad].filter(Boolean).join(' / ')}
                       >
-                        <div className="truncate">{f.departamento}</div>
+                        <div className="line-clamp-2 break-words">{f.departamento}</div>
                         {f.localidad && (
-                          <div className="truncate text-[12px] opacity-75">{f.localidad}</div>
+                          <div className="line-clamp-2 break-words text-[12px] opacity-75">{f.localidad}</div>
                         )}
                       </td>
-                      <td className="px-1.5 py-2 text-[13px] max-w-[110px] truncate">{f.titular_faena}</td>
+                      <td className="px-1.5 py-2 text-[13px] max-w-[130px]">
+                        <div className="line-clamp-2 break-words" title={f.titular_faena || ''}>{f.titular_faena}</div>
+                      </td>
                       <td className="px-1.5 py-2 text-[13px]">{f.especie}</td>
                       <td className="px-0 py-2 text-[13px] font-bold text-center whitespace-nowrap">{f.total_faenado}</td>
-                      <td className="px-0 py-2">
-                        <div className="flex gap-0.5 justify-center">
+                      <td className="px-2 py-2">
+                        <div className="flex gap-1.5 justify-center">
                           <button
                             onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleVerDetalle(f.id_faena); }}
-                            className="text-xs px-2 py-1 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 font-semibold transition whitespace-nowrap"
+                            className="px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-blue-50 text-blue-700 hover:bg-blue-100"
                           >
-                            Ver
+                            <HiOutlineEye className="inline-block align-[-3px] mr-1" aria-hidden="true" />Ver
                           </button>
                           <button
                             onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleAbrirModificar(f.id_faena); }}
@@ -770,20 +789,20 @@ export default function FaenasRealizadasPage() {
                                 ? 'Modificar (habilitado dentro de las primeras 48 horas)'
                                 : 'Edición no permitida: pasaron más de 48 horas desde la faena'
                             }
-                            className={`text-xs px-2 py-1 rounded-lg font-semibold transition whitespace-nowrap ${
+                            className={`px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap ${
                               isEditableWithin48h(f.fecha_faena)
-                                ? 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200'
-                                : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                                ? 'bg-amber-50 text-amber-700 hover:bg-amber-100'
+                                : 'bg-gray-100 text-gray-400 cursor-not-allowed'
                             }`}
                           >
-                            Modificar
+                            <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1" aria-hidden="true" />Modificar
                           </button>
                           <Link
                             to={`/decomisos/nuevo/${f.id_faena}`}
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-block text-xs px-2 py-1 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 font-semibold transition whitespace-nowrap"
+                            className="inline-block px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-green-50 text-green-700 hover:bg-green-100"
                           >
-                            Decomisar
+                            <HiOutlineScissors className="inline-block align-[-3px] mr-1" aria-hidden="true" />Decomisar
                           </Link>
                         </div>
                       </td>
@@ -799,7 +818,8 @@ export default function FaenasRealizadasPage() {
             {paginatedFaenas.map((f) => (
               <div
                 key={f.id_faena}
-                className="bg-white rounded-2xl shadow-lg p-4 ring-1 ring-slate-200 transition-transform hover:scale-[1.01]"
+                onClick={(e) => esClicDeFila(e) && handleVerDetalle(f.id_faena)}
+                className="bg-white rounded-2xl shadow-lg p-4 ring-1 ring-slate-200 transition-transform hover:scale-[1.01] cursor-pointer"
               >
                 <div className="flex justify-between items-start mb-2">
                   <span className="font-bold text-green-800">
@@ -852,9 +872,9 @@ export default function FaenasRealizadasPage() {
                 <div className="mt-4 flex justify-end gap-2">
                   <button
                     onClick={() => handleVerDetalle(f.id_faena)}
-                    className="text-sm px-3 py-1.5 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 font-semibold transition"
+                    className="px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-blue-50 text-blue-700 hover:bg-blue-100"
                   >
-                    Ver
+                    <HiOutlineEye className="inline-block align-[-3px] mr-1" aria-hidden="true" />Ver
                   </button>
                   <button
                     onClick={() => handleAbrirModificar(f.id_faena)}
@@ -864,19 +884,19 @@ export default function FaenasRealizadasPage() {
                         ? 'Modificar (habilitado dentro de las primeras 48 horas)'
                         : 'Edición no permitida: pasaron más de 48 horas desde la faena'
                     }
-                    className={`text-sm px-3 py-1.5 rounded-lg font-semibold transition ${
+                    className={`px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap ${
                       isEditableWithin48h(f.fecha_faena)
-                        ? 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200'
-                        : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                        ? 'bg-amber-50 text-amber-700 hover:bg-amber-100'
+                        : 'bg-gray-100 text-gray-400 cursor-not-allowed'
                     }`}
                   >
-                    Modificar
+                    <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1" aria-hidden="true" />Modificar
                   </button>
                   <Link
                     to={`/decomisos/nuevo/${f.id_faena}`}
-                    className="inline-block text-sm px-3 py-1.5 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 font-semibold transition"
+                    className="inline-block px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-green-50 text-green-700 hover:bg-green-100"
                   >
-                    Decomisar
+                    <HiOutlineScissors className="inline-block align-[-3px] mr-1" aria-hidden="true" />Decomisar
                   </Link>
                 </div>
               </div>
@@ -1006,7 +1026,7 @@ export default function FaenasRealizadasPage() {
                 </h3>
                 <div className="overflow-hidden rounded-xl border border-slate-200">
                   <table className="w-full text-sm text-left">
-                    <thead className="bg-green-700 text-white">
+                    <thead className="bg-green-700 text-white font-semibold">
                       <tr>
                         <th className="px-4 py-2 font-semibold">Especie</th>
                         <th className="px-4 py-2 font-semibold">Categoría</th>

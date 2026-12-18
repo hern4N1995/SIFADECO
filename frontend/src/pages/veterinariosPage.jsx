@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import Select from 'react-select';
 import api from 'src/services/api';
 import AppNotification from 'src/components/AppNotification';
+import { HiOutlineArrowPath, HiOutlineCheck, HiOutlineHeart, HiOutlinePencilSquare, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi2';
+import { HiOutlineCheckCircle, HiOutlineXCircle } from 'react-icons/hi2';
 
 function SelectField({
   label,
@@ -353,7 +355,7 @@ export default function VeterinariosPage() {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
       <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
         <h1 className="text-2xl sm:text-3xl font-extrabold text-center text-gray-800 drop-shadow mb-6">
-          👩‍⚕️ {editandoId ? 'Modificar Veterinario' : 'Agregar Veterinario'}
+          <HiOutlineHeart className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />{editandoId ? 'Modificar Veterinario' : 'Agregar Veterinario'}
         </h1>
         <div className="w-full bg-white rounded-2xl shadow-xl border border-gray-100 p-4 sm:p-6 space-y-6">
 
@@ -536,7 +538,7 @@ export default function VeterinariosPage() {
                 type="submit"
                 className="w-full bg-green-600 text-white px-4 py-3 rounded-lg hover:bg-green-700 transition text-sm font-semibold"
               >
-                {editandoId ? '💾 Guardar Cambios' : '➕ Guardar'}
+                {editandoId ? <><HiOutlineCheck className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Guardar Cambios</> : <><HiOutlinePlus className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Guardar</>}
               </button>
             </div>
           </form>
@@ -549,7 +551,7 @@ export default function VeterinariosPage() {
               </h3>
               <input
                 type="text"
-                placeholder="🔍 Buscar veterinario"
+                placeholder="Buscar veterinario"
                 value={filtro}
                 onChange={(e) => setFiltro(e.target.value)}
                 className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 text-sm transition-all duration-200 focus:border-green-500 focus:ring-4 focus:ring-green-100 focus:outline-none hover:border-green-300 bg-gray-50"
@@ -577,9 +579,9 @@ export default function VeterinariosPage() {
                       <div className="flex gap-2 ml-2">
                         <button
                           onClick={() => iniciarEdicion(v)}
-                          className="px-3 py-2 rounded-lg bg-yellow-600 text-white text-sm hover:bg-yellow-700 transition"
+                          className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-amber-50 hover:bg-amber-100 text-amber-700"
                         >
-                          ✏️
+                          <HiOutlinePencilSquare size={16} title="Editar" />
                         </button>
                         <button
                           onClick={() =>
@@ -587,13 +589,13 @@ export default function VeterinariosPage() {
                               ? eliminarVeterinario(v)
                               : solicitarCambioEstado(v, 'Activo')
                           }
-                          className={`px-3 py-2 rounded-lg text-white text-sm transition ${
+                          className={`px-3 py-1.5 rounded-md text-sm font-medium transition ${
                             v.estado === 'Activo'
-                              ? 'bg-red-600 hover:bg-red-700'
-                              : 'bg-emerald-600 hover:bg-emerald-700'
+                              ? 'bg-red-50 hover:bg-red-100 text-red-700'
+                              : 'bg-green-50 hover:bg-green-100 text-green-700'
                           }`}
                         >
-                          {v.estado === 'Activo' ? '🗑️' : '♻️'}
+                          {v.estado === 'Activo' ? <HiOutlineTrash size={16} title="Dar de baja" /> : <HiOutlineArrowPath size={16} title="Reactivar" />}
                         </button>
                       </div>
                     </div>
@@ -610,14 +612,14 @@ export default function VeterinariosPage() {
               </h3>
               <input
                 type="text"
-                placeholder="🔍 Buscar veterinario"
+                placeholder="Buscar veterinario"
                 value={filtro}
                 onChange={(e) => setFiltro(e.target.value)}
                 className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 text-sm transition-all duration-200 focus:border-green-500 focus:ring-4 focus:ring-green-100 focus:outline-none hover:border-green-300 bg-gray-50 mb-4"
               />
               <div className="rounded-xl ring-1 ring-gray-200">
                 <table className="w-full table-fixed text-sm text-gray-700">
-                  <thead className="bg-green-700 text-white uppercase tracking-wider text-xs">
+                  <thead className="bg-green-700 text-white text-[13px] font-semibold">
                     <tr>
                       <th className="px-3 py-2 text-left font-semibold">
                         Nombre
@@ -653,15 +655,15 @@ export default function VeterinariosPage() {
                         </td>
                         <td className="px-3 py-2 truncate">
                           {v.planta_nombre || `ID ${v.id_planta || ''}`} ·{' '}
-                          {normalizarEstado(v.estado) === 'Activo' ? '✅' : '❌'}
+                          {normalizarEstado(v.estado) === 'Activo' ? <HiOutlineCheckCircle size={22} className="inline-block text-green-600" title="Activo" /> : <HiOutlineXCircle size={22} className="inline-block text-red-600" title="Inactivo" />}
                         </td>
                         <td className="px-3 py-2 text-center">
                           <div className="flex justify-center gap-2">
                             <button
                               onClick={() => iniciarEdicion(v)}
-                              className="px-2 py-1 rounded-lg bg-yellow-600 text-white text-sm hover:bg-yellow-700 transition"
+                              className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-amber-50 hover:bg-amber-100 text-amber-700"
                             >
-                              ✏️
+                              <HiOutlinePencilSquare size={16} title="Editar" />
                             </button>
                             <button
                               onClick={() =>
@@ -669,13 +671,13 @@ export default function VeterinariosPage() {
                                   ? eliminarVeterinario(v)
                                   : solicitarCambioEstado(v, 'Activo')
                               }
-                              className={`px-2 py-1 rounded-lg text-white text-sm transition ${
+                              className={`px-3 py-1.5 rounded-md text-sm font-medium transition ${
                                 v.estado === 'Activo'
-                                  ? 'bg-red-600 hover:bg-red-700'
-                                  : 'bg-emerald-600 hover:bg-emerald-700'
+                                  ? 'bg-red-50 hover:bg-red-100 text-red-700'
+                                  : 'bg-green-50 hover:bg-green-100 text-green-700'
                               }`}
                             >
-                              {v.estado === 'Activo' ? '🗑️' : '♻️'}
+                              {v.estado === 'Activo' ? <HiOutlineTrash size={16} title="Dar de baja" /> : <HiOutlineArrowPath size={16} title="Reactivar" />}
                             </button>
                           </div>
                         </td>

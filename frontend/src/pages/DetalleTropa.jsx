@@ -1,11 +1,21 @@
 // DetalleTropa.jsx
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { esAdmin } from '../utils/roles';
 import Select from 'react-select';
 import api from '../services/api';
 import AppNotification from '../components/AppNotification';
 import { formatDateFromDB, formatDateForAPI, formatDateForInput as formatDateForInputUtil } from '../utils/dateFormatter';
+import {
+  HiOutlineLockClosed,
+  HiOutlinePencilSquare,
+  HiOutlineXMark,
+  HiXMark,
+  HiOutlineCheckCircle,
+  HiOutlineClipboardDocumentCheck,
+  HiOutlineQueueList,
+  HiOutlinePlusCircle,
+} from 'react-icons/hi2';
 
 const INPUT_BASE_CLASS =
   'w-full border-2 border-gray-200 rounded-lg px-4 py-3 text-sm transition-all duration-200 focus:border-green-500 focus:ring-4 focus:ring-green-100 focus:outline-none hover:border-green-300 bg-gray-50';
@@ -179,7 +189,7 @@ function Modal({ children, onClose }) {
           onClick={onClose}
           className="absolute top-2 right-2 text-gray-500 hover:text-gray-700"
         >
-          ✖
+          <HiXMark size={20} aria-hidden="true" />
         </button>
         {children}
       </div>
@@ -482,7 +492,7 @@ function InlineCreateModal({
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 border rounded"
+          className="px-4 py-2.5 rounded-lg font-semibold text-sm transition bg-slate-100 text-slate-700 hover:bg-slate-200"
           disabled={loading}
         >
           Cancelar
@@ -490,7 +500,7 @@ function InlineCreateModal({
         <button
           type="button"
           onClick={handleCreate}
-          className="px-4 py-2 bg-green-600 text-white rounded"
+          className="px-4 py-2.5 rounded-lg font-semibold text-sm transition bg-green-700 text-white hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={loading}
         >
           {loading ? 'Guardando...' : 'Crear y seleccionar'}
@@ -499,6 +509,57 @@ function InlineCreateModal({
     </div>
   );
 }
+
+// Panel que aparece después de guardar animales: qué se cargó y próximos pasos
+function PanelProximosPasos({ cantidad, totalTropa, tropaId, onCerrar }) {
+  const ico = 'inline-block align-[-3px] mr-1.5';
+  const boton =
+    'inline-flex items-center justify-center px-4 py-2.5 rounded-lg font-semibold text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600';
+  return (
+    <div className="mb-6 rounded-xl ring-1 ring-green-200 overflow-hidden">
+      <div className="bg-green-50 px-4 sm:px-5 py-3 flex items-start gap-3">
+        <HiOutlineCheckCircle size={24} className="flex-shrink-0 text-green-700 mt-0.5" aria-hidden="true" />
+        <div className="flex-1 min-w-0">
+          <p className="font-bold text-green-800">
+            Se {cantidad === 1 ? 'cargó 1 animal' : `cargaron ${cantidad} animales`}
+          </p>
+          <p className="text-sm text-slate-600">
+            La tropa tiene ahora {totalTropa} {totalTropa === 1 ? 'animal' : 'animales'} en total. ¿Qué querés hacer ahora?
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onCerrar}
+          className="flex-shrink-0 rounded-md p-1.5 text-slate-500 hover:bg-green-100"
+          aria-label="Cerrar"
+          title="Cerrar"
+        >
+          <HiOutlineXMark size={18} />
+        </button>
+      </div>
+      <div className="bg-white px-4 sm:px-5 py-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <Link to={`/faena/nueva/${tropaId}`} className={`${boton} bg-green-700 text-white hover:bg-green-800 shadow`}>
+          <HiOutlineClipboardDocumentCheck className={ico} aria-hidden="true" />
+          Faenar esta tropa
+        </Link>
+        <Link to="/tropas-cargadas" className={`${boton} bg-blue-50 text-blue-700 hover:bg-blue-100`}>
+          <HiOutlineQueueList className={ico} aria-hidden="true" />
+          Ver Tropas Cargadas
+        </Link>
+        <Link to="/tropa" className={`${boton} bg-slate-100 text-slate-700 hover:bg-slate-200`}>
+          <HiOutlinePlusCircle className={ico} aria-hidden="true" />
+          Ingresar otra tropa
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+// Ordena opciones de desplegables alfabéticamente (ignora mayúsculas y acentos)
+const ordenarOpciones = (opciones) =>
+  [...opciones].sort((a, b) =>
+    String(a.label ?? '').localeCompare(String(b.label ?? ''), 'es', { sensitivity: 'base' })
+  );
 
 export default function DetalleTropa() {
   const { tropaId } = useParams();
@@ -681,6 +742,8 @@ export default function DetalleTropa() {
   });
 
   const [bufferRows, setBufferRows] = useState([]);
+  // Panel de próximos pasos después de guardar animales: { cantidad } o null
+  const [cargaReciente, setCargaReciente] = useState(null);
   const [especieSeleccionada, setEspecieSeleccionada] = useState(null);
   const [catalogoCategorias, setCatalogoCategorias] = useState([]);
   const [nuevoDetalle, setNuevoDetalle] = useState({
@@ -1899,6 +1962,9 @@ export default function DetalleTropa() {
       }
 
       showToast('success', 'Detalle agregado.');
+      setCargaReciente({
+        cantidad: detallesToSend.reduce((s, d) => s + (Number(d.cantidad) || 0), 0),
+      });
       setBufferRows([]);
       await fetchDetalleAgrupado();
 
@@ -2047,13 +2113,13 @@ export default function DetalleTropa() {
                 setEditingTropa(true);
               }
             }}
-            className={`px-4 py-2 rounded-lg font-medium transition ${
+            className={`px-4 py-2.5 rounded-lg font-semibold text-sm transition ${
               editingTropa
-                ? 'bg-gray-500 hover:bg-gray-600 text-white'
-                : 'bg-blue-500 hover:bg-blue-600 text-white'
+                ? 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                : 'bg-amber-50 text-amber-700 hover:bg-amber-100'
             }`}
           >
-            {editingTropa ? '✕ Cancelar' : '✏️ Editar'}
+            {editingTropa ? <><HiOutlineXMark className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Cancelar</> : <><HiOutlinePencilSquare className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Editar</>}
           </button>
         </div>
 
@@ -2167,10 +2233,10 @@ export default function DetalleTropa() {
                       };
                     })
                   }
-                  options={departamentos.map((d) => ({
+                  options={ordenarOpciones(departamentos.map((d) => ({
                     value: d.id,
                     label: d.nombre,
-                  }))}
+                  })))}
                   placeholder="— Seleccionar departamento —"
                 />
               </div>
@@ -2286,10 +2352,10 @@ export default function DetalleTropa() {
                       id_productor: opt?.value || null,
                     }))
                   }
-                  options={productores.map((p) => ({
+                  options={ordenarOpciones(productores.map((p) => ({
                     value: p.id,
                     label: p.nombre,
-                  }))}
+                  })))}
                   placeholder="— Seleccionar productor —"
                 />
               </div>
@@ -2330,10 +2396,10 @@ export default function DetalleTropa() {
                       id_titular_faena: opt?.value || null,
                     }))
                   }
-                  options={titulares.map((t) => ({
+                  options={ordenarOpciones(titulares.map((t) => ({
                     value: t.id,
                     label: t.nombre,
-                  }))}
+                  })))}
                   placeholder="— Seleccionar titular —"
                 />
               </div>
@@ -2345,14 +2411,14 @@ export default function DetalleTropa() {
                   setTropaEdicion(tropaInfo);
                   setEditingTropa(false);
                 }}
-                className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+                className="px-4 py-2.5 rounded-lg font-semibold text-sm transition bg-slate-100 text-slate-700 hover:bg-slate-200"
               >
                 Cancelar
               </button>
               <button
                 onClick={saveTropaChanges}
                 disabled={savingTropa}
-                className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
+                className="px-4 py-2.5 rounded-lg font-semibold text-sm transition bg-green-700 text-white hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {savingTropa ? 'Guardando...' : 'Guardar Cambios'}
               </button>
@@ -2361,79 +2427,25 @@ export default function DetalleTropa() {
         ) : (
           // VISTA DE LECTURA
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white rounded-xl shadow-md p-4">
-                <label className="block text-sm font-semibold text-gray-600 mb-1">
-                  Planta
-                </label>
-                <input
-                  type="text"
-                  value={
-                    typeof tropaInfo.planta === 'object'
-                      ? tropaInfo.planta?.nombre || ''
-                      : tropaInfo.planta || ''
-                  }
-                  disabled
-                  className={INPUT_BASE_CLASS}
-                />
-              </div>
-              <div className="bg-white rounded-xl shadow-md p-4">
-                <label className="block text-sm font-semibold text-gray-600 mb-1">
-                  Productor
-                </label>
-                <input
-                  type="text"
-                  value={tropaInfo.productor || ''}
-                  disabled
-                  className={INPUT_BASE_CLASS}
-                />
-              </div>
-              <div className="bg-white rounded-xl shadow-md p-4">
-                <label className="block text-sm font-semibold text-gray-600 mb-1">
-                  Departamento
-                </label>
-                <input
-                  type="text"
-                  value={tropaInfo.departamento || ''}
-                  disabled
-                  className={INPUT_BASE_CLASS}
-                />
-              </div>
-              {tropaInfo.localidad && (
-                <div className="bg-white rounded-xl shadow-md p-4">
-                  <label className="block text-sm font-semibold text-gray-600 mb-1">
-                    Localidad
-                  </label>
-                  <input
-                    type="text"
-                    value={tropaInfo.localidad}
-                    disabled
-                    className={INPUT_BASE_CLASS}
-                  />
-                </div>
-              )}
-              <div className="bg-white rounded-xl shadow-md p-4">
-                <label className="block text-sm font-semibold text-gray-600 mb-1">
-                  Guía Policial
-                </label>
-                <input
-                  type="text"
-                  value={tropaInfo.guia_policial || ''}
-                  disabled
-                  className={INPUT_BASE_CLASS}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Datos de la tropa en una sola grilla de 3 columnas (3 filas parejas):
+                identificación, establecimiento y origen */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {[
                 { label: 'Nº Tropa', value: tropaInfo.n_tropa },
-                {
-                  label: 'Fecha Ingreso',
-                  value: formatDateFromDB(tropaInfo.fecha_ingreso),
-                },
+                { label: 'Fecha Ingreso', value: formatDateFromDB(tropaInfo.fecha_ingreso) },
                 { label: 'DTE/DTU', value: tropaInfo.dte_dtu },
+                { label: 'Guía Policial', value: tropaInfo.guia_policial },
+                {
+                  label: 'Planta',
+                  value:
+                    typeof tropaInfo.planta === 'object'
+                      ? tropaInfo.planta?.nombre
+                      : tropaInfo.planta,
+                },
                 { label: 'Titular', value: tropaInfo.titular },
+                { label: 'Productor', value: tropaInfo.productor },
+                { label: 'Departamento', value: tropaInfo.departamento },
+                { label: 'Localidad', value: tropaInfo.localidad || '—' },
               ].map(({ label, value }) => (
                 <div key={label} className="bg-white rounded-xl shadow-md p-4">
                   <label className="block text-sm font-semibold text-gray-600 mb-1">
@@ -2455,6 +2467,18 @@ export default function DetalleTropa() {
           id="animales-cargados"
           className="bg-white rounded-xl shadow-md p-6"
         >
+          {cargaReciente && (
+            <PanelProximosPasos
+              cantidad={cargaReciente.cantidad}
+              totalTropa={(detalle.categorias || []).reduce(
+                (s, c) => s + (Number(c.cantidad_total ?? c.cantidad) || 0),
+                0,
+              )}
+              tropaId={tropaId}
+              onCerrar={() => setCargaReciente(null)}
+            />
+          )}
+
           <h2 className="text-xl font-bold text-gray-800 mb-4">
             Animales cargados
           </h2>
@@ -2506,7 +2530,7 @@ export default function DetalleTropa() {
                                       rawRows: item.rawRows,
                                     })
                                   }
-                                  className="px-3 py-1 bg-yellow-500 text-white rounded text-xs font-medium hover:bg-yellow-600"
+                                  className="px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-amber-50 text-amber-700 hover:bg-amber-100"
                                 >
                                   Editar
                                 </button>
@@ -2519,7 +2543,7 @@ export default function DetalleTropa() {
                                       rawRows: item.rawRows,
                                     })
                                   }
-                                  className="px-3 py-1 bg-red-600 text-white rounded text-xs font-medium hover:bg-red-700"
+                                  className="px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-red-50 text-red-700 hover:bg-red-100"
                                 >
                                   Eliminar
                                 </button>
@@ -2550,7 +2574,7 @@ export default function DetalleTropa() {
                                 />
                                 {!especieEditable && (
                                   <p className="text-xs text-gray-500 -mt-1">
-                                    🔒 La tropa tiene otras categorías cargadas; solo se puede cambiar la categoría.
+                                    <HiOutlineLockClosed className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />La tropa tiene otras categorías cargadas; solo se puede cambiar la categoría.
                                   </p>
                                 )}
                                 <SelectField
@@ -2599,14 +2623,14 @@ export default function DetalleTropa() {
                                   <button
                                     onClick={cancelEdit}
                                     type="button"
-                                    className="px-3 py-1 rounded border text-sm"
+                                    className="px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200"
                                   >
                                     Cancelar
                                   </button>
                                   <button
                                     onClick={saveEdit}
                                     type="button"
-                                    className="px-3 py-1 rounded bg-green-700 text-white text-sm hover:bg-green-800"
+                                    className="px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-green-700 text-white hover:bg-green-800"
                                   >
                                     Guardar
                                   </button>
@@ -2676,7 +2700,7 @@ export default function DetalleTropa() {
                                           />
                                           {!especieEditable && (
                                             <p className="text-xs text-gray-500">
-                                              🔒 La tropa tiene otras categorías cargadas; solo se puede cambiar la categoría.
+                                              <HiOutlineLockClosed className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />La tropa tiene otras categorías cargadas; solo se puede cambiar la categoría.
                                             </p>
                                           )}
                                           <SelectField
@@ -2742,14 +2766,14 @@ export default function DetalleTropa() {
                                           <button
                                             onClick={cancelEdit}
                                             type="button"
-                                            className="px-3 py-1 border rounded text-sm"
+                                            className="px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-slate-100 text-slate-700 hover:bg-slate-200"
                                           >
                                             Cancelar
                                           </button>
                                           <button
                                             onClick={saveEdit}
                                             type="button"
-                                            className="px-3 py-1 bg-green-700 text-white rounded text-sm hover:bg-green-800"
+                                            className="px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-green-700 text-white hover:bg-green-800"
                                           >
                                             Guardar
                                           </button>
@@ -2766,7 +2790,7 @@ export default function DetalleTropa() {
                                                 rawRows: item.rawRows,
                                               })
                                             }
-                                            className="px-3 py-1 bg-yellow-500 text-white rounded text-sm hover:bg-yellow-600"
+                                            className="px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-amber-50 text-amber-700 hover:bg-amber-100"
                                           >
                                             Editar
                                           </button>
@@ -2780,7 +2804,7 @@ export default function DetalleTropa() {
                                                 rawRows: item.rawRows,
                                               })
                                             }
-                                            className="px-3 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700"
+                                            className="px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-red-50 text-red-700 hover:bg-red-100"
                                           >
                                             Eliminar
                                           </button>
@@ -2832,7 +2856,7 @@ export default function DetalleTropa() {
                 />
                 {(detalle.categorias.length > 0 || bufferRows.length > 0) && especieSeleccionada && (
                   <p className="text-xs text-gray-500 mt-1">
-                    🔒 Especie bloqueada. Elimina todos los detalles para cambiarla.
+                    <HiOutlineLockClosed className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Especie bloqueada. Elimina todos los detalles para cambiarla.
                   </p>
                 )}
               </div>
@@ -2884,7 +2908,7 @@ export default function DetalleTropa() {
               <button
                 type="button"
                 onClick={addBufferRow}
-                className="px-4 py-2 bg-green-700 text-white rounded text-sm hover:bg-green-800"
+                className="px-4 py-2.5 rounded-lg font-semibold text-sm transition bg-green-700 text-white hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={!especieSeleccionada}
               >
                 Agregar al detalle
@@ -2896,8 +2920,9 @@ export default function DetalleTropa() {
                 <h3 className="text-lg font-semibold text-gray-800 mb-3">
                   Detalle agregado
                 </h3>
-                <div className="hidden sm:block overflow-x-auto">
-                  <table className="min-w-full bg-white rounded-xl border">
+                {/* El borde redondeado va en el contenedor: en una tabla (bordes colapsados) no se ve */}
+                <div className="hidden sm:block overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
+                  <table className="min-w-full">
                     <thead className="bg-gray-100">
                       <tr>
                         <th className="px-4 py-2 text-left text-sm font-semibold text-gray-700">
@@ -2998,7 +3023,7 @@ export default function DetalleTropa() {
                               <button
                                 type="button"
                                 onClick={() => removeBufferRow(r.uid)}
-                                className="px-3 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700"
+                                className="px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-red-50 text-red-700 hover:bg-red-100"
                               >
                                 Eliminar
                               </button>
@@ -3082,7 +3107,7 @@ export default function DetalleTropa() {
                         <button
                           type="button"
                           onClick={() => removeBufferRow(r.uid)}
-                          className="px-3 py-1 rounded bg-red-600 text-white text-sm hover:bg-red-700"
+                          className="px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-red-50 text-red-700 hover:bg-red-100"
                         >
                           Eliminar
                         </button>
@@ -3094,14 +3119,14 @@ export default function DetalleTropa() {
                 <div className="mt-4 flex gap-2 justify-between">
                   <button
                     type="button"
-                    className="px-4 py-2 border rounded text-sm"
+                    className="px-4 py-2.5 rounded-lg font-semibold text-sm transition bg-slate-100 text-slate-700 hover:bg-slate-200"
                     onClick={() => setBufferRows([])}
                   >
                     Limpiar detalle agregado
                   </button>
                   <button
                     type="button"
-                    className="px-4 py-2 bg-green-700 text-white rounded text-sm hover:bg-green-800"
+                    className="px-4 py-2.5 rounded-lg font-semibold text-sm transition bg-green-700 text-white hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed"
                     onClick={saveBufferAll}
                   >
                     Guardar detalle agregado
@@ -3120,7 +3145,7 @@ export default function DetalleTropa() {
               window.scrollTo(0, 0);
               navigate('/tropa');
             }}
-            className="px-6 py-3 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition"
+            className="px-4 py-2.5 rounded-lg font-semibold text-sm transition bg-slate-100 text-slate-700 hover:bg-slate-200"
           >
             Volver a ingresar tropa
           </button>
@@ -3157,14 +3182,14 @@ export default function DetalleTropa() {
               <button
                 onClick={cancelDelete}
                 type="button"
-                className="px-4 py-2 border rounded"
+                className="px-4 py-2.5 rounded-lg font-semibold text-sm transition bg-slate-100 text-slate-700 hover:bg-slate-200"
               >
                 Cancelar
               </button>
               <button
                 onClick={confirmDeleteNow}
                 type="button"
-                className="px-4 py-2 bg-red-600 text-white rounded"
+                className="px-4 py-2.5 rounded-lg font-semibold text-sm transition bg-red-600 text-white hover:bg-red-700"
               >
                 Eliminar
               </button>

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import api from '../services/api';
 import AppNotification from 'src/components/AppNotification';
 import { HiEye, HiEyeSlash } from 'react-icons/hi2';
+import { HiOutlineLockClosed, HiOutlinePencilSquare, HiOutlineUser } from 'react-icons/hi2';
+import { sinEmojiInicial } from '../utils/textoVisible';
 
 /* ------------------------------------------------------------------ */
 /*  InputField reutilizable                                           */
@@ -188,7 +190,7 @@ export default function PerfilPage() {
   if (!usuario)
     return (
       <div className="min-h-screen flex items-center justify-center text-gray-500">
-        ⏳ Cargando perfil...
+        Cargando perfil...
       </div>
     );
 
@@ -204,7 +206,7 @@ export default function PerfilPage() {
       <div className="max-w-4xl mx-auto space-y-8">
         {/* Encabezado */}
         <h1 className="text-2xl md:text-3xl font-extrabold text-gray-800 text-center drop-shadow">
-          👤 Mi Perfil
+          <HiOutlineUser className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />Mi Perfil
         </h1>
 
         {/* Formulario */}
@@ -242,7 +244,7 @@ export default function PerfilPage() {
                     onClick={() => toggleEdit('email')}
                     className="px-4 py-2 bg-yellow-600 text-white rounded-lg text-sm hover:bg-yellow-700 transition shadow"
                   >
-                    ✏️ Modificar
+                    <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Modificar
                   </button>
                 ) : (
                   <button
@@ -273,7 +275,7 @@ export default function PerfilPage() {
                     onClick={() => toggleEdit('n_telefono')}
                     className="px-4 py-2 bg-yellow-600 text-white rounded-lg text-sm hover:bg-yellow-700 transition shadow"
                   >
-                    ✏️ Modificar
+                    <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Modificar
                   </button>
                 ) : (
                   <button
@@ -316,7 +318,7 @@ export default function PerfilPage() {
         {(usuario.id_rol === 1 || usuario.id_rol === 2 || usuario.id_rol === 3 || usuario.id_rol === 4) && (
           <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-4 sm:p-6">
             <h2 className="text-xl md:text-2xl font-bold text-gray-800 mb-6">
-              🔐 Cambiar Contraseña
+              <HiOutlineLockClosed className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />Cambiar Contraseña
             </h2>
 
             <form onSubmit={handleChangePassword} className="space-y-6">
@@ -326,7 +328,7 @@ export default function PerfilPage() {
                   onClick={() => toggleEdit('password')}
                   className="px-6 py-3 bg-yellow-600 text-white font-semibold rounded-lg shadow-md hover:bg-yellow-700 transition"
                 >
-                  ✏️ Cambiar Contraseña
+                  <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Cambiar Contraseña
                 </button>
               ) : (
                 <>
@@ -372,7 +374,7 @@ export default function PerfilPage() {
                   {/* Errores de validación */}
                   {passwordError && (
                     <div className="mt-4 p-3 bg-red-100 border border-red-300 rounded-lg text-red-700 text-sm">
-                      {passwordError}
+                      {sinEmojiInicial(passwordError)}
                     </div>
                   )}
 

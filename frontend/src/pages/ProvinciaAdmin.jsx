@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 
 import api from 'src/services/api';
 import AppNotification from 'src/components/AppNotification';
+import { HiOutlineBarsArrowDown, HiOutlineBarsArrowUp, HiOutlineCalendarDays, HiOutlineClipboardDocumentList, HiOutlineClock, HiOutlineMap, HiOutlinePencilSquare, HiOutlineTrash } from 'react-icons/hi2';
 
 const InputField = ({
   label,
@@ -317,7 +318,7 @@ export default function ProvinciaAdmin() {
       <div className="max-w-6xl mx-auto space-y-8">
         {/* Título fuera del contenedor */}
         <h1 className="text-2xl md:text-3xl font-extrabold text-gray-800 text-center drop-shadow">
-          🗺️ Administración de Provincias
+          <HiOutlineMap className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />Administración de Provincias
         </h1>
 
         <AppNotification
@@ -367,7 +368,7 @@ export default function ProvinciaAdmin() {
         {/* Tabla de provincias */}
         <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-gray-800 mb-4">
-            📋 Listado de Provincias
+            <HiOutlineClipboardDocumentList className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />Listado de Provincias
           </h2>
           {/* Filtro de búsqueda y ordenamiento */}
           <div className="mb-4 flex flex-col sm:flex-row gap-3 items-end">
@@ -389,7 +390,7 @@ export default function ProvinciaAdmin() {
                 }`}
                 title="Más recientes primero"
               >
-                🔄 Recientes
+                <HiOutlineClock className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Recientes
               </button>
               <button
                 onClick={() => { setOrdenamiento('antiguos'); setPaginaActual(1); }}
@@ -400,7 +401,7 @@ export default function ProvinciaAdmin() {
                 }`}
                 title="Más antiguos primero"
               >
-                📅 Antiguos
+                <HiOutlineCalendarDays className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Antiguos
               </button>
               <button
                 onClick={() => { setOrdenamiento('az'); setPaginaActual(1); }}
@@ -411,7 +412,7 @@ export default function ProvinciaAdmin() {
                 }`}
                 title="Alfabético A-Z"
               >
-                🔤 A-Z
+                <HiOutlineBarsArrowDown className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />A-Z
               </button>
               <button
                 onClick={() => { setOrdenamiento('za'); setPaginaActual(1); }}
@@ -422,13 +423,13 @@ export default function ProvinciaAdmin() {
                 }`}
                 title="Alfabético Z-A"
               >
-                🔤 Z-A
+                <HiOutlineBarsArrowUp className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Z-A
               </button>
             </div>
           </div>
           <div className="overflow-x-auto rounded-xl ring-1 ring-gray-200">
             <table className="min-w-full text-sm text-gray-700">
-              <thead className="bg-green-700 text-white uppercase tracking-wider text-xs">
+              <thead className="bg-green-700 text-white text-[13px] font-semibold">
                 <tr>
                   <th className="px-4 py-3 text-left">ID</th>
                   <th className="px-4 py-3 text-left">Provincia</th>
@@ -449,15 +450,15 @@ export default function ProvinciaAdmin() {
                       <div className="flex gap-2 justify-end">
                         <button
                           onClick={() => openEditModal(prov.id, prov.descripcion)}
-                          className="px-3 py-2 rounded-lg bg-yellow-600 text-white text-sm hover:bg-yellow-700 transition"
+                          className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-amber-50 hover:bg-amber-100 text-amber-700"
                         >
-                          ✏️ Editar
+                          <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Editar
                         </button>
                         <button
                           onClick={() => openDeleteModal(prov.id, prov.descripcion)}
-                          className="px-3 py-2 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700 transition"
+                          className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-red-50 hover:bg-red-100 text-red-700"
                         >
-                          🗑️ Eliminar
+                          <HiOutlineTrash className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Eliminar
                         </button>
                       </div>
                     </td>

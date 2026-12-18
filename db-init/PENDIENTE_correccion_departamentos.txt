@@ -52,7 +52,8 @@ NO USAR (quedaron reemplazados por el anterior; se pueden borrar):
 ------------------------------------------------------------
 4. PASOS PARA EJECUTAR
 ------------------------------------------------------------
- 1. Backup de la base (pg_dump).
+ 1. Backup de la base de producción: seguir db-init/BACKUP_PRODUCCION.txt
+    (incluye verificación restaurando en una base de prueba).
  2. Probar todo primero en la base LOCAL.
  3. Sección 1 (MAPEO). Revisar:
     - En la tabla del mapeo no puede quedar vacío nombre_dup ni id_correcto.
@@ -94,14 +95,25 @@ NO USAR (quedaron reemplazados por el anterior; se pueden borrar):
 ------------------------------------------------------------
 6. PENDIENTES / DECISIONES
 ------------------------------------------------------------
-[ ] Confirmar que Laguna Brava pertenece al departamento CAPITAL (Corrientes).
-    Si no, cambiar 'Capital' en el mapeo (sección 1).
-[ ] Revisar si "General Güemes" (Chaco, 530) y "Juan F. Ibarra" (Santiago
-    del Estero, 536) están bien o también son duplicados. Si lo son, se agrega
-    una línea en el mapeo.
-[ ] Buscar otros duplicados por acentos: la consulta 3 de
-    unificar_departamento_duplicado.sql los lista (copiarla antes de borrar
-    ese archivo).
+[x] Backup de producción hecho y verificado: D:\BACKUP SIFADECO\sifadeco_prod_20261216.dump
+    (26 tablas, se lee completo, filas iguales a producción).
+[x] Laguna Brava: confirmado que es de CAPITAL (la localidad LAGUNA BRAVA id 288
+    ya existe en Capital, id 231). No tiene tropas; solo la planta "La Brava S.A."
+    (id 1), que pasa a Capital.
+[x] "General Güemes" (Chaco, 530) y "Juan F. Ibarra" (Sgo. del Estero, 536) NO son
+    duplicados: son departamentos reales que faltaban. Se dejan.
+    (Opcional: renombrar 536 a "Juan Felipe Ibarra", nombre oficial.)
+[x] Otros duplicados por acentos (revisado sobre el backup del 16/12): en Corrientes
+    y Chaco solo los del mapeo. En Buenos Aires (prov 16) hay 5 nombres repetidos
+    idénticos (Escobar 36/131, José C. Paz 62/134, Malvinas Argentinas 77/135,
+    Merlo 81/133, Moreno 84/132) SIN tropas: no urgente.
+[ ] Localidades faltantes de Corrientes: seed_localidades_corrientes.sql comparó
+    nombres distinguiendo acentos, así que NO cargó 177 localidades de Ituzaingó,
+    Santo Tomé, Curuzú Cuatiá, Mburucuyá, Itatí, Berón de Astrada y "General
+    Alvear" (en la base es "Alvear"). Las de San Martín y Concepción quedaron en
+    los duplicados 529/537 (el script de corrección las mueve).
+    Cargar las faltantes DESPUÉS de la corrección de departamentos (antes
+    duplicaría las de San Martín/Concepción).
 [ ] Corregir la validación del backend para que al crear o editar
     departamentos y localidades no distinga acentos (que "Concepcion" y
     "Concepción" cuenten como el mismo nombre). Así no vuelve a pasar.

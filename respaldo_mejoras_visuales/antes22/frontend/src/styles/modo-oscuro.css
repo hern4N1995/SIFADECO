@@ -1,0 +1,268 @@
+/*
+ * MODO OSCURO - SIFADECO
+ * Se activa con la clase "modo-oscuro" en <html> (botón en el menú de perfil).
+ * Solo afecta la pantalla (@media screen): al imprimir informes se mantienen los colores claros.
+ *
+ * Cómo funciona: en lugar de agregar variantes "dark:" en cada pantalla, este archivo
+ * redefine los colores claros de Tailwind (bg-white, text-gray-700, border-gray-200,
+ * bg-green-50, etc.) con su equivalente oscuro cuando el modo está activo.
+ * Las reglas generadas usan :where(html.modo-oscuro) para tener el mismo peso que Tailwind
+ * (así los hover/focus propios de cada botón siguen funcionando).
+ * La sección "generadas" se armó recorriendo las clases que usa el sistema; si en el
+ * futuro se usa un color claro nuevo y no se ve bien en oscuro, agregar su regla acá.
+ *
+ * Para quitar el modo oscuro: borrar este archivo y su import en src/main.jsx.
+ */
+
+@media screen {
+  html.modo-oscuro {
+    color-scheme: dark;
+  }
+  html.modo-oscuro body {
+    background-color: #1f1f1f;
+    color: #e5e5e5;
+  }
+
+  /* ===== Fondo de las páginas: gris oscuro (contenido en tarjetas gris más claro) ===== */
+  html.modo-oscuro .min-h-screen.bg-gray-50,
+  html.modo-oscuro .min-h-screen.bg-slate-50 {
+    background-color: #262626;
+  }
+
+  /* ===== Marco del sistema: encabezado, menú lateral y pie en gris muy oscuro =====
+     (marcados con la clase "barra-sistema" en Header.jsx, Sidebar.jsx y Footer.jsx) */
+  html.modo-oscuro .barra-sistema {
+    background-image: none;
+    background-color: #171717;
+  }
+  html.modo-oscuro header.barra-sistema {
+    border-bottom: 2px solid rgba(34, 197, 94, 0.55);
+  }
+  html.modo-oscuro aside.barra-sistema {
+    border-right: 1px solid #2e2e2e;
+  }
+  /* Opción activa del menú / encabezado (en claro es una pastilla blanca) */
+  html.modo-oscuro .barra-sistema .bg-white.text-primary {
+    background-color: rgba(34, 197, 94, 0.16);
+    color: #4ade80;
+    box-shadow: inset 0 0 0 1px rgba(34, 197, 94, 0.35);
+  }
+
+  /* Sombras un poco más marcadas sobre fondo oscuro */
+  html.modo-oscuro .shadow,
+  html.modo-oscuro .shadow-md,
+  html.modo-oscuro .shadow-lg,
+  html.modo-oscuro .shadow-xl,
+  html.modo-oscuro .shadow-2xl {
+    --tw-shadow-color: rgba(0, 0, 0, 0.45);
+    --tw-shadow: var(--tw-shadow-colored);
+  }
+
+  /* Campos nativos sin clase de fondo */
+  html.modo-oscuro input:not([type='checkbox']):not([type='radio']):not([class*='bg-']),
+  html.modo-oscuro select:not([class*='bg-']),
+  html.modo-oscuro textarea:not([class*='bg-']) {
+    background-color: #242424;
+    color: #f5f5f5;
+  }
+  html.modo-oscuro input::placeholder,
+  html.modo-oscuro textarea::placeholder {
+    color: #8a8a8a;
+  }
+  /* Icono del calendario/reloj de los campos de fecha y hora */
+  html.modo-oscuro input[type='date']::-webkit-calendar-picker-indicator,
+  html.modo-oscuro input[type='time']::-webkit-calendar-picker-indicator {
+    filter: invert(0.8);
+  }
+
+  /* ===== Desplegables (react-select): sus estilos vienen en JS, se pisan por nombre ===== */
+  html.modo-oscuro [class*='css-'][class*='-control'] {
+    background-color: #242424;
+    border-color: #474747;
+  }
+  html.modo-oscuro [class*='css-'][class*='-control']:hover {
+    border-color: #22c55e;
+  }
+  html.modo-oscuro [class*='css-'][class*='-menu'] {
+    background-color: #313131;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  }
+  html.modo-oscuro [class*='css-'][class*='-option'] {
+    background-color: transparent;
+    color: #e5e5e5;
+  }
+  html.modo-oscuro [class*='css-'][class*='-option']:hover,
+  html.modo-oscuro [class*='css-'][class*='-option']:active {
+    background-color: rgba(34, 197, 94, 0.18);
+    color: #bbf7d0;
+  }
+  html.modo-oscuro [class*='css-'][class*='-option'][aria-selected='true'] {
+    background-color: rgba(34, 197, 94, 0.28);
+    color: #f0fdf4;
+  }
+  html.modo-oscuro [class*='css-'][class*='-singleValue'],
+  html.modo-oscuro [class*='css-'][class*='-input'],
+  html.modo-oscuro [class*='css-'][class*='-multiValue'] {
+    color: #f5f5f5;
+  }
+  html.modo-oscuro [class*='css-'][class*='-placeholder'],
+  html.modo-oscuro [class*='css-'][class*='-NoOptionsMessage'] {
+    color: #a3a3a3;
+  }
+  html.modo-oscuro [class*='css-'][class*='-indicatorContainer'] {
+    color: #a3a3a3;
+  }
+
+  /* ===== Gráficos de los informes (recharts) ===== */
+  html.modo-oscuro .recharts-text,
+  html.modo-oscuro .recharts-cartesian-axis-tick-value {
+    fill: #d4d4d4;
+  }
+  html.modo-oscuro .recharts-cartesian-axis-line,
+  html.modo-oscuro .recharts-cartesian-axis-tick-line {
+    stroke: #6b6b6b;
+  }
+  html.modo-oscuro .recharts-cartesian-grid line {
+    stroke: #474747;
+  }
+  html.modo-oscuro .recharts-default-tooltip {
+    background-color: #313131 !important;
+    border-color: #474747 !important;
+    color: #e5e5e5;
+  }
+  html.modo-oscuro .recharts-legend-item-text {
+    color: #d4d4d4 !important;
+  }
+
+  /* Barras de desplazamiento */
+  html.modo-oscuro * {
+    scrollbar-color: #575757 transparent;
+  }
+}
+
+@media screen {
+  /* ===== Equivalencias de clases de color (generadas) ===== */
+  :where(html.modo-oscuro) .from-gray-50 { --tw-gradient-from: #262626 var(--tw-gradient-from-position); --tw-gradient-to: transparent var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+  :where(html.modo-oscuro) .from-green-50 { --tw-gradient-from: rgba(34,197,94,0.12) var(--tw-gradient-from-position); --tw-gradient-to: transparent var(--tw-gradient-to-position); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+  :where(html.modo-oscuro) .to-emerald-50 { --tw-gradient-to: rgba(16,185,129,0.12) var(--tw-gradient-to-position); }
+  :where(html.modo-oscuro) .to-gray-100 { --tw-gradient-to: #212121 var(--tw-gradient-to-position); }
+  :where(html.modo-oscuro) .active\:bg-green-50:active { background-color: rgba(34,197,94,0.12); }
+  :where(html.modo-oscuro) .bg-amber-100 { background-color: rgba(245,158,11,0.18); }
+  :where(html.modo-oscuro) .bg-amber-50 { background-color: rgba(245,158,11,0.12); }
+  :where(html.modo-oscuro) .bg-blue-100 { background-color: rgba(59,130,246,0.18); }
+  :where(html.modo-oscuro) .bg-blue-50 { background-color: rgba(59,130,246,0.12); }
+  :where(html.modo-oscuro) .bg-gray-100 { background-color: #3a3a3a; }
+  :where(html.modo-oscuro) .bg-gray-200 { background-color: #424242; }
+  :where(html.modo-oscuro) .bg-gray-300 { background-color: #545454; }
+  :where(html.modo-oscuro) .bg-gray-400 { background-color: #6b6b6b; }
+  :where(html.modo-oscuro) .bg-gray-50 { background-color: #242424; }
+  :where(html.modo-oscuro) .bg-green-100 { background-color: rgba(34,197,94,0.18); }
+  :where(html.modo-oscuro) .bg-green-200 { background-color: rgba(34,197,94,0.26); }
+  :where(html.modo-oscuro) .bg-green-50 { background-color: rgba(34,197,94,0.12); }
+  :where(html.modo-oscuro) .bg-red-100 { background-color: rgba(239,68,68,0.18); }
+  :where(html.modo-oscuro) .bg-red-50 { background-color: rgba(239,68,68,0.12); }
+  :where(html.modo-oscuro) .bg-slate-100 { background-color: #3a3a3a; }
+  :where(html.modo-oscuro) .bg-slate-200 { background-color: #424242; }
+  :where(html.modo-oscuro) .bg-slate-300 { background-color: #545454; }
+  :where(html.modo-oscuro) .bg-slate-400 { background-color: #6b6b6b; }
+  :where(html.modo-oscuro) .bg-slate-50 { background-color: #242424; }
+  :where(html.modo-oscuro) .bg-white { background-color: #313131; }
+  :where(html.modo-oscuro) .bg-yellow-100 { background-color: rgba(234,179,8,0.18); }
+  :where(html.modo-oscuro) .bg-yellow-50 { background-color: rgba(234,179,8,0.12); }
+  :where(html.modo-oscuro) .disabled\:bg-gray-100:disabled { background-color: #3a3a3a; }
+  :where(html.modo-oscuro) .disabled\:bg-gray-400:disabled { background-color: #6b6b6b; }
+  :where(html.modo-oscuro) .even\:bg-slate-50:nth-child(even) { background-color: #242424; }
+  :where(html.modo-oscuro) .hover\:bg-amber-100:hover { background-color: rgba(245,158,11,0.18); }
+  :where(html.modo-oscuro) .hover\:bg-blue-100:hover { background-color: rgba(59,130,246,0.18); }
+  :where(html.modo-oscuro) .hover\:bg-gray-100:hover { background-color: #3a3a3a; }
+  :where(html.modo-oscuro) .hover\:bg-gray-200:hover { background-color: #424242; }
+  :where(html.modo-oscuro) .hover\:bg-gray-300:hover { background-color: #545454; }
+  :where(html.modo-oscuro) .hover\:bg-gray-50:hover { background-color: #242424; }
+  :where(html.modo-oscuro) .hover\:bg-green-100:hover { background-color: rgba(34,197,94,0.18); }
+  :where(html.modo-oscuro) .hover\:bg-green-200:hover { background-color: rgba(34,197,94,0.26); }
+  :where(html.modo-oscuro) .hover\:bg-green-50:hover { background-color: rgba(34,197,94,0.12); }
+  :where(html.modo-oscuro) .hover\:bg-red-100:hover { background-color: rgba(239,68,68,0.18); }
+  :where(html.modo-oscuro) .hover\:bg-red-50:hover { background-color: rgba(239,68,68,0.12); }
+  :where(html.modo-oscuro) .hover\:bg-slate-100:hover { background-color: #3a3a3a; }
+  :where(html.modo-oscuro) .hover\:bg-slate-200:hover { background-color: #424242; }
+  :where(html.modo-oscuro) .hover\:bg-slate-300:hover { background-color: #545454; }
+  :where(html.modo-oscuro) .hover\:bg-slate-50:hover { background-color: #242424; }
+  :where(html.modo-oscuro) .hover\:bg-yellow-100:hover { background-color: rgba(234,179,8,0.18); }
+  :where(html.modo-oscuro) .hover\:bg-yellow-50:hover { background-color: rgba(234,179,8,0.12); }
+  :where(html.modo-oscuro) .border-amber-200 { border-color: rgba(245,158,11,0.35); }
+  :where(html.modo-oscuro) .border-amber-300 { border-color: rgba(245,158,11,0.45); }
+  :where(html.modo-oscuro) .border-gray-100 { border-color: #3d3d3d; }
+  :where(html.modo-oscuro) .border-gray-200 { border-color: #474747; }
+  :where(html.modo-oscuro) .border-gray-300 { border-color: #575757; }
+  :where(html.modo-oscuro) .border-green-200 { border-color: rgba(34,197,94,0.35); }
+  :where(html.modo-oscuro) .border-red-200 { border-color: rgba(239,68,68,0.35); }
+  :where(html.modo-oscuro) .border-red-300 { border-color: rgba(239,68,68,0.45); }
+  :where(html.modo-oscuro) .border-slate-100 { border-color: #3d3d3d; }
+  :where(html.modo-oscuro) .border-slate-200 { border-color: #474747; }
+  :where(html.modo-oscuro) .border-slate-300 { border-color: #575757; }
+  :where(html.modo-oscuro) .border-yellow-100 { border-color: rgba(234,179,8,0.25); }
+  :where(html.modo-oscuro) .border-yellow-200 { border-color: rgba(234,179,8,0.35); }
+  :where(html.modo-oscuro) .disabled\:border-gray-200:disabled { border-color: #474747; }
+  :where(html.modo-oscuro) .hover\:border-emerald-300:hover { border-color: rgba(16,185,129,0.45); }
+  :where(html.modo-oscuro) .hover\:border-green-200:hover { border-color: rgba(34,197,94,0.35); }
+  :where(html.modo-oscuro) .hover\:border-green-300:hover { border-color: rgba(34,197,94,0.45); }
+  :where(html.modo-oscuro) .divide-gray-100 > :not([hidden]) ~ :not([hidden]) { border-color: #3d3d3d; }
+  :where(html.modo-oscuro) .divide-gray-200 > :not([hidden]) ~ :not([hidden]) { border-color: #474747; }
+  :where(html.modo-oscuro) .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #3d3d3d; }
+  :where(html.modo-oscuro) .focus\:ring-emerald-200:focus { --tw-ring-color: rgba(16,185,129,0.35); }
+  :where(html.modo-oscuro) .focus\:ring-green-100:focus { --tw-ring-color: rgba(34,197,94,0.25); }
+  :where(html.modo-oscuro) .focus\:ring-green-200:focus { --tw-ring-color: rgba(34,197,94,0.35); }
+  :where(html.modo-oscuro) .focus\:ring-red-100:focus { --tw-ring-color: rgba(239,68,68,0.25); }
+  :where(html.modo-oscuro) .focus\:ring-yellow-100:focus { --tw-ring-color: rgba(234,179,8,0.25); }
+  :where(html.modo-oscuro) .ring-amber-100 { --tw-ring-color: rgba(245,158,11,0.25); }
+  :where(html.modo-oscuro) .ring-amber-200 { --tw-ring-color: rgba(245,158,11,0.35); }
+  :where(html.modo-oscuro) .ring-blue-100 { --tw-ring-color: rgba(59,130,246,0.25); }
+  :where(html.modo-oscuro) .ring-gray-100 { --tw-ring-color: #3d3d3d; }
+  :where(html.modo-oscuro) .ring-gray-200 { --tw-ring-color: #474747; }
+  :where(html.modo-oscuro) .ring-green-100 { --tw-ring-color: rgba(34,197,94,0.25); }
+  :where(html.modo-oscuro) .ring-green-200 { --tw-ring-color: rgba(34,197,94,0.35); }
+  :where(html.modo-oscuro) .ring-red-100 { --tw-ring-color: rgba(239,68,68,0.25); }
+  :where(html.modo-oscuro) .ring-slate-100 { --tw-ring-color: #3d3d3d; }
+  :where(html.modo-oscuro) .ring-slate-200 { --tw-ring-color: #474747; }
+  :where(html.modo-oscuro) .disabled\:text-gray-400:disabled { color: #8a8a8a; }
+  :where(html.modo-oscuro) .hover\:text-blue-700:hover { color: #60a5fa; }
+  :where(html.modo-oscuro) .hover\:text-gray-600:hover { color: #d4d4d4; }
+  :where(html.modo-oscuro) .hover\:text-gray-700:hover { color: #e5e5e5; }
+  :where(html.modo-oscuro) .hover\:text-gray-800:hover { color: #f5f5f5; }
+  :where(html.modo-oscuro) .hover\:text-primary:hover { color: #4ade80; }
+  :where(html.modo-oscuro) .hover\:text-red-800:hover { color: #fca5a5; }
+  :where(html.modo-oscuro) .hover\:text-slate-600:hover { color: #d4d4d4; }
+  :where(html.modo-oscuro) .hover\:text-slate-700:hover { color: #e5e5e5; }
+  :where(html.modo-oscuro) .text-amber-600 { color: #fbbf24; }
+  :where(html.modo-oscuro) .text-amber-700 { color: #fbbf24; }
+  :where(html.modo-oscuro) .text-amber-800 { color: #fcd34d; }
+  :where(html.modo-oscuro) .text-blue-600 { color: #60a5fa; }
+  :where(html.modo-oscuro) .text-blue-700 { color: #60a5fa; }
+  :where(html.modo-oscuro) .text-blue-800 { color: #93c5fd; }
+  :where(html.modo-oscuro) .text-gray-400 { color: #8a8a8a; }
+  :where(html.modo-oscuro) .text-gray-50 { color: #262626; }
+  :where(html.modo-oscuro) .text-gray-500 { color: #a3a3a3; }
+  :where(html.modo-oscuro) .text-gray-600 { color: #d4d4d4; }
+  :where(html.modo-oscuro) .text-gray-700 { color: #e5e5e5; }
+  :where(html.modo-oscuro) .text-gray-800 { color: #f5f5f5; }
+  :where(html.modo-oscuro) .text-gray-900 { color: #fafafa; }
+  :where(html.modo-oscuro) .text-green-600 { color: #4ade80; }
+  :where(html.modo-oscuro) .text-green-700 { color: #4ade80; }
+  :where(html.modo-oscuro) .text-green-800 { color: #86efac; }
+  :where(html.modo-oscuro) .text-green-900 { color: #86efac; }
+  :where(html.modo-oscuro) .text-neutral-400 { color: #8a8a8a; }
+  :where(html.modo-oscuro) .text-orange-600 { color: #fb923c; }
+  :where(html.modo-oscuro) .text-primary { color: #4ade80; }
+  :where(html.modo-oscuro) .text-red-600 { color: #f87171; }
+  :where(html.modo-oscuro) .text-red-700 { color: #f87171; }
+  :where(html.modo-oscuro) .text-red-800 { color: #fca5a5; }
+  :where(html.modo-oscuro) .text-slate-400 { color: #8a8a8a; }
+  :where(html.modo-oscuro) .text-slate-500 { color: #a3a3a3; }
+  :where(html.modo-oscuro) .text-slate-600 { color: #d4d4d4; }
+  :where(html.modo-oscuro) .text-slate-700 { color: #e5e5e5; }
+  :where(html.modo-oscuro) .text-slate-800 { color: #f5f5f5; }
+  :where(html.modo-oscuro) .text-slate-900 { color: #fafafa; }
+  :where(html.modo-oscuro) .text-yellow-700 { color: #facc15; }
+  :where(html.modo-oscuro) .text-yellow-800 { color: #fde047; }
+  :where(html.modo-oscuro) .placeholder-gray-400::placeholder { color: #8a8a8a; }
+}

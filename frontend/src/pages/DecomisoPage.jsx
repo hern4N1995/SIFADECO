@@ -1,9 +1,11 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import Select from 'react-select';
 import api from '../services/api';
 import AppNotification from 'src/components/AppNotification';
 import { formatDateForInput, formatDateFromDB } from '../utils/dateFormatter';
+import { HiOutlineArchiveBox, HiOutlineCalendarDays, HiOutlineExclamationTriangle, HiOutlinePlus, HiOutlineQueueList, HiXMark, HiOutlineInformationCircle, HiOutlinePencilSquare, HiOutlineClipboardDocumentList, HiOutlineScissors } from 'react-icons/hi2';
+import PageTitle from '../components/PageTitle';
 
 /* Visual constants */
 const INPUT_BASE_CLASS =
@@ -172,7 +174,7 @@ function Modal({ children, onClose }) {
           onClick={onClose}
           className="absolute top-2 right-2 text-gray-500 hover:text-gray-700"
         >
-          ✖
+          <HiXMark size={20} aria-hidden="true" />
         </button>
         {children}
       </div>
@@ -599,7 +601,7 @@ function ReviewModal({
             disabled={isSaving}
             className="px-4 py-2 bg-green-700 text-white rounded-md hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isSaving ? '⏳ Guardando...' : 'Confirmar y guardar'}
+            {isSaving ? 'Guardando...' : 'Confirmar y guardar'}
           </button>
         </div>
       </div>
@@ -680,6 +682,13 @@ export default function DecomisoPage() {
               (acc, f) => acc + (Number(f.faenados) || 0),
               0
             ),
+            // Tope de animales afectados: faenados de la especie del decomiso
+            // (mismo criterio que usa el backend al registrar y al editar)
+            faenadosEspecie: faena
+              .filter((f) => f.especie === faena[0].especie)
+              .reduce((acc, f) => acc + (Number(f.faenados) || 0), 0),
+            // Si la faena ya tiene decomiso no se crea otro: se agregan partes editándolo
+            id_decomiso_existente: faena[0].id_decomiso_existente ?? null,
           });
           setDatosFaena(faena);
         }
@@ -990,6 +999,18 @@ export default function DecomisoPage() {
       };
     });
 
+    // Los animales afectados (sumando todas las líneas) no pueden superar los faenados
+    const totalAnimales = detalles.reduce(
+      (s, d) => s + (Number(d.animales_afectados) || 0),
+      0
+    );
+    const topeAnimales = Number(infoFaena?.faenadosEspecie ?? infoFaena?.faenados) || 0;
+    if (topeAnimales > 0 && totalAnimales > topeAnimales) {
+      validationErrors.push(
+        `La suma de animales afectados (${totalAnimales}) no puede superar la cantidad faenada (${topeAnimales}).`
+      );
+    }
+
     if (validationErrors.length) {
       setErrors(validationErrors);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1036,9 +1057,21 @@ export default function DecomisoPage() {
       setReviewOpen(false);
       setSuccess('Decomiso registrado correctamente.');
       setIsSaving(false);
-      if (data?.id_decomiso) navigate(`/decomisos/detalle/${data.id_decomiso}`);
+      // El resumen muestra la confirmación con próximos pasos cuando viene de un registro nuevo
+      if (data?.id_decomiso) {
+        navigate(`/decomisos/detalle/${data.id_decomiso}`, { state: { recienRegistrado: true } });
+      }
     } catch (e) {
       console.error('[DecomisoPage] Error guardando decomiso:', e?.response?.data || e.message);
+      // La faena ya tenía decomiso (p. ej. lo cargó otro usuario mientras tanto):
+      // se muestra el aviso con acceso a ese decomiso en lugar del formulario
+      if (e?.response?.status === 409 && e?.response?.data?.id_decomiso) {
+        setReviewOpen(false);
+        setIsSaving(false);
+        setInfoFaena((prev) => ({ ...prev, id_decomiso_existente: e.response.data.id_decomiso }));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
       const serverMsg =
         e?.response?.data?.error || e?.response?.data?.mensaje || 'Error desconocido del servidor';
       setReviewServerErrors([`Error del servidor: ${serverMsg}`]);
@@ -1055,9 +1088,9 @@ export default function DecomisoPage() {
         onClose={() => setToast(null)}
       />
       <div className="max-w-5xl mx-auto">
-        <h1 className="text-2xl md:text-3xl font-extrabold text-slate-800 text-center mb-8">
-          🧾 Registrar Decomisos
-        </h1>
+        <PageTitle icon={HiOutlineArchiveBox} className="mb-8">
+          Registrar Decomisos
+        </PageTitle>
 
         {errors.length > 0 && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4">
@@ -1089,11 +1122,11 @@ export default function DecomisoPage() {
         {datosFaena.length > 0 && (
           <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-4 mb-6">
             <h2 className="text-lg font-semibold text-slate-700 mb-3">
-              🐄 Animales faenados
+              <HiOutlineQueueList className="inline-block align-[-3px] mr-1.5 text-green-700" aria-hidden="true" />Animales faenados
             </h2>
             <div className="overflow-x-auto rounded-xl ring-1 ring-slate-200">
               <table className="min-w-full text-sm text-slate-700">
-                <thead className="bg-green-700 text-white uppercase tracking-wider text-xs">
+                <thead className="bg-green-700 text-white text-[13px] font-semibold">
                   <tr>
                     <th className="px-3 py-2 text-left">Especie</th>
                     <th className="px-3 py-2 text-left">Categoría</th>
@@ -1119,10 +1152,14 @@ export default function DecomisoPage() {
           </div>
         )}
 
+        {infoFaena?.id_decomiso_existente ? (
+          <DecomisoYaRegistrado idDecomiso={infoFaena.id_decomiso_existente} />
+        ) : (
+        <>
         {/* Selector de Fecha del Decomiso */}
         <div className="bg-white rounded-2xl shadow-lg border border-slate-200 p-6 mb-6">
           <label className="block text-sm font-semibold text-slate-700 mb-3">
-            📅 Fecha del Decomiso
+            <HiOutlineCalendarDays className="inline-block align-[-3px] mr-1.5 text-green-700" aria-hidden="true" />Fecha del Decomiso
           </label>
           <input
             type="date"
@@ -1134,7 +1171,7 @@ export default function DecomisoPage() {
           />
           {fechaDecomiso && fechaFaenaRaw && fechaDecomiso < fechaFaenaRaw && (
             <p className="text-xs text-red-600 mt-2 font-semibold">
-              ⚠️ La fecha del decomiso no puede ser anterior a la fecha de faena ({formatDateFromDB(fechaFaenaRaw)})
+              <HiOutlineExclamationTriangle className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />La fecha del decomiso no puede ser anterior a la fecha de faena ({formatDateFromDB(fechaFaenaRaw)})
             </p>
           )}
         </div>
@@ -1185,7 +1222,7 @@ export default function DecomisoPage() {
                     className="text-red-600 bg-red-50 hover:bg-red-100 px-2 py-1 rounded-md text-sm font-medium shadow-sm"
                     aria-label={`Eliminar detalle ${idx + 1}`}
                   >
-                    ✕
+                    <HiXMark size={20} aria-hidden="true" />
                   </button>
                 </div>
 
@@ -1292,7 +1329,7 @@ export default function DecomisoPage() {
             onClick={agregarDetalle}
             className="px-4 py-2 bg-slate-200 text-slate-800 rounded-lg font-semibold hover:bg-slate-300 transition"
           >
-            ➕ Agregar detalle
+            <HiOutlinePlus className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Agregar detalle
           </button>
 
           <div className="flex gap-3">
@@ -1305,6 +1342,8 @@ export default function DecomisoPage() {
             </button>
           </div>
         </div>
+        </>
+        )}
 
         <ReviewModal
           open={reviewOpen}
@@ -1331,6 +1370,52 @@ export default function DecomisoPage() {
     </div>
   );
 }
+
+/* Aviso cuando la faena ya tiene decomiso: no se crea otro, se agregan partes al existente */
+const DecomisoYaRegistrado = ({ idDecomiso }) => {
+  const ico = 'inline-block align-[-3px] mr-1.5';
+  const boton =
+    'inline-flex items-center justify-center px-4 py-2.5 rounded-lg font-semibold text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600';
+  return (
+    <div className="bg-white rounded-2xl shadow-lg ring-1 ring-amber-200 overflow-hidden mb-6">
+      <div className="bg-amber-50 border-b border-amber-200 px-5 sm:px-6 py-4 flex items-start gap-4">
+        <div className="flex-shrink-0 flex items-center justify-center w-11 h-11 rounded-full bg-amber-100 text-amber-700">
+          <HiOutlineInformationCircle size={26} aria-hidden="true" />
+        </div>
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold text-amber-800">
+            Esta faena ya tiene un decomiso registrado (#{idDecomiso})
+          </h2>
+          <p className="text-sm text-slate-600">
+            Cada faena lleva un solo decomiso. Si faltan partes, agregalas editando el decomiso
+            existente (se puede editar hasta 7 días desde su fecha).
+          </p>
+        </div>
+      </div>
+      <div className="px-5 sm:px-6 py-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <Link
+          to="/decomisos/cargados"
+          state={{ editarDecomiso: idDecomiso }}
+          className={`${boton} bg-green-700 text-white hover:bg-green-800 shadow`}
+        >
+          <HiOutlinePencilSquare className={ico} aria-hidden="true" />
+          Agregar partes a ese decomiso
+        </Link>
+        <Link
+          to={`/decomisos/detalle/${idDecomiso}`}
+          className={`${boton} bg-blue-50 text-blue-700 hover:bg-blue-100`}
+        >
+          <HiOutlineClipboardDocumentList className={ico} aria-hidden="true" />
+          Ver el decomiso
+        </Link>
+        <Link to="/decomisos" className={`${boton} bg-green-50 text-green-700 hover:bg-green-100`}>
+          <HiOutlineScissors className={ico} aria-hidden="true" />
+          Ir a Faenas a Decomisar
+        </Link>
+      </div>
+    </div>
+  );
+};
 
 /* Presentational Card */
 const Card = ({ title, value }) => (

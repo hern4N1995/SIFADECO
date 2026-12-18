@@ -4,6 +4,9 @@ import Select from 'react-select';
 import api from 'src/services/api';
 import AppNotification from 'src/components/AppNotification';
 import { formatDateForAPI, formatDateForInput as formatDateForInputUtil } from 'src/utils/dateFormatter';
+import { HiOutlineBuildingOffice2, HiOutlineCheckCircle, HiOutlineNoSymbol, HiOutlinePencilSquare, HiOutlinePlus } from 'react-icons/hi2';
+import { HiOutlineXCircle, HiOutlineInformationCircle } from 'react-icons/hi2';
+import { sinEmojiInicial } from '../utils/textoVisible';
 
 /* ------------------------------------------------------------------ */
 /*  SelectField con estilos visuales unificados                      */
@@ -675,13 +678,13 @@ export default function PlantaAdmin() {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <h1 className="text-2xl sm:text-3xl font-extrabold text-center text-gray-800 drop-shadow mb-6">
-          🏭 Administración de Plantas
+          <HiOutlineBuildingOffice2 className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />Administración de Plantas
         </h1>
         <div className="w-full bg-white rounded-2xl shadow-xl border border-gray-100 p-4 sm:p-6 space-y-6">
 
           {provinciasLoading && (
             <div className="mb-4 text-sm text-blue-600">
-              ⏳ Cargando provincias...
+              Cargando provincias...
             </div>
           )}
 
@@ -897,9 +900,9 @@ export default function PlantaAdmin() {
               <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-md p-6 z-10 border border-gray-200">
                 <div className="flex items-start gap-4">
                   <div className="text-3xl flex-shrink-0">
-                    {tipoFeedback === 'success' && '✅'}
-                    {tipoFeedback === 'error' && '❌'}
-                    {tipoFeedback === 'info' && 'ℹ️'}
+                    {tipoFeedback === 'success' && <HiOutlineCheckCircle className="text-green-600" aria-hidden="true" />}
+                    {tipoFeedback === 'error' && <HiOutlineXCircle className="text-red-600" aria-hidden="true" />}
+                    {tipoFeedback === 'info' && <HiOutlineInformationCircle className="text-blue-600" aria-hidden="true" />}
                   </div>
                   <div className="flex-1">
                     <h3 className={`text-lg font-semibold mb-2 ${
@@ -911,7 +914,7 @@ export default function PlantaAdmin() {
                       {tipoFeedback === 'error' && 'Error de validación'}
                       {tipoFeedback === 'info' && 'Información'}
                     </h3>
-                    <p className="text-sm text-gray-700">{mensajeFeedback}</p>
+                    <p className="text-sm text-gray-700">{sinEmojiInicial(mensajeFeedback)}</p>
                   </div>
                 </div>
                 <div className="mt-6 flex justify-end gap-2">
@@ -935,7 +938,7 @@ export default function PlantaAdmin() {
               onClick={agregarPlanta}
               className="bg-green-600 text-white px-4 py-3 rounded-lg hover:bg-green-700 transition text-sm font-semibold"
             >
-              ➕ Agregar Planta
+              <HiOutlinePlus className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Agregar Planta
             </button>
           </div>
 
@@ -947,7 +950,7 @@ export default function PlantaAdmin() {
                 type="text"
                 value={filtroGeneral}
                 onChange={(e) => setFiltroGeneral(e.target.value)}
-                placeholder="🔍 Filtrar por nombre, provincia o CUIT"
+                placeholder="Filtrar por nombre, provincia o CUIT"
                 className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 text-sm transition-all duration-200 focus:border-green-500 focus:ring-4 focus:ring-green-100 focus:outline-none hover:border-green-300 bg-gray-50"
               />
             </div>
@@ -994,29 +997,29 @@ export default function PlantaAdmin() {
                       <p>Norma: {p.norma_legal || '—'}</p>
                       <p>
                         Estado:{' '}
-                        {p.estado ? '✅ Habilitada' : '❌ Deshabilitada'}
+                        {p.estado ? <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800"><HiOutlineCheckCircle className="inline-block align-[-3px] mr-1" aria-hidden="true" />Habilitada</span> : <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700"><HiOutlineXCircle className="inline-block align-[-3px] mr-1" aria-hidden="true" />Deshabilitada</span>}
                       </p>
                     </div>
                     <div className="flex gap-2 ml-2">
                       <button
                         onClick={() => iniciarEdicion(p)}
-                        className="w-24 h-10 px-3 rounded-lg bg-yellow-600 text-white text-sm hover:bg-yellow-700 transition flex items-center justify-center"
+                        className="w-24 flex items-center justify-center px-3 py-1.5 rounded-md text-sm font-medium transition bg-amber-50 hover:bg-amber-100 text-amber-700"
                       >
-                        ✏️ Editar
+                        <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Editar
                       </button>
                       {p.estado ? (
                         <button
                           onClick={() => deshabilitarPlanta(p.id)}
-                          className="w-24 h-10 px-3 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700 transition flex items-center justify-center"
+                          className="w-24 flex items-center justify-center px-3 py-1.5 rounded-md text-sm font-medium transition bg-red-50 hover:bg-red-100 text-red-700"
                         >
-                          🚫
+                          <HiOutlineNoSymbol size={16} title="Deshabilitar" />
                         </button>
                       ) : (
                         <button
                           onClick={() => habilitarPlanta(p.id)}
-                          className="w-24 h-10 px-3 rounded-lg bg-green-600 text-white text-sm hover:bg-green-700 transition flex items-center justify-center"
+                          className="w-24 flex items-center justify-center px-3 py-1.5 rounded-md text-sm font-medium transition bg-green-50 hover:bg-green-100 text-green-700"
                         >
-                          ✅
+                          <HiOutlineCheckCircle size={16} title="Habilitar" />
                         </button>
                       )}
                     </div>
@@ -1027,7 +1030,7 @@ export default function PlantaAdmin() {
           ) : (
             <div className="overflow-x-auto rounded-xl ring-1 ring-gray-200">
               <table className="min-w-full text-sm text-gray-700">
-                <thead className="bg-green-700 text-white uppercase tracking-wider text-xs">
+                <thead className="bg-green-700 text-white text-[13px] font-semibold">
                   <tr className="h-16 align-middle">
                     <th className="px-4 py-3 text-left font-semibold align-middle">
                       Nombre
@@ -1064,28 +1067,28 @@ export default function PlantaAdmin() {
                       <td className="px-4 py-3 align-middle">{formatCUIT(p.cuit?.toString() || '')}</td>
                       <td className="px-4 py-3 align-middle">{formatDateForDisplay(p.fecha_habilitacion)}</td>
                       <td className="px-4 py-3 align-middle">{p.norma_legal || '—'}</td>
-                      <td className="px-4 py-3 text-center align-middle">{p.estado ? '✅' : '❌'}</td>
+                      <td className="px-4 py-3 text-center align-middle">{p.estado ? <HiOutlineCheckCircle size={22} className="inline-block text-green-600" title="Habilitada" /> : <HiOutlineXCircle size={22} className="inline-block text-red-600" title="Deshabilitada" />}</td>
                       <td className="px-4 py-3 text-center align-middle">
                         <div className="flex justify-center gap-2">
                           <button
                             onClick={() => iniciarEdicion(p)}
-                            className="w-28 h-10 px-3 rounded-lg bg-yellow-600 text-white text-sm hover:bg-yellow-700 transition flex items-center justify-center"
+                            className="w-28 flex items-center justify-center px-3 py-1.5 rounded-md text-sm font-medium transition bg-amber-50 hover:bg-amber-100 text-amber-700"
                           >
-                            ✏️ Editar
+                            <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Editar
                           </button>
                           {p.estado ? (
                             <button
                               onClick={() => deshabilitarPlanta(p.id)}
-                              className="w-28 h-10 px-3 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700 transition flex items-center justify-center"
+                              className="w-28 flex items-center justify-center px-3 py-1.5 rounded-md text-sm font-medium transition bg-red-50 hover:bg-red-100 text-red-700"
                             >
-                              🚫 Deshabilitar
+                              <HiOutlineNoSymbol className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Deshabilitar
                             </button>
                           ) : (
                             <button
                               onClick={() => habilitarPlanta(p.id)}
-                              className="w-28 h-10 px-3 rounded-lg bg-green-600 text-white text-sm hover:bg-green-700 transition flex items-center justify-center"
+                              className="w-28 flex items-center justify-center px-3 py-1.5 rounded-md text-sm font-medium transition bg-green-50 hover:bg-green-100 text-green-700"
                             >
-                              ✅ Habilitar
+                              <HiOutlineCheckCircle className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Habilitar
                             </button>
                           )}
                         </div>

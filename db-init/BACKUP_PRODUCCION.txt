@@ -1,0 +1,89 @@
+BACKUP DE LA BASE DE PRODUCCIÓN (servidor Ubuntu con Docker)
+Contenedor: sifadeco_db (postgres:16-alpine)   Base: sifadecodb (servidor "prod-sifadeco" en pgAdmin)
+
+Los comandos se corren EN EL SERVIDOR (por SSH). pg_dump se ejecuta dentro del
+contenedor: usa la misma versión que el servidor y toma usuario y base de sus
+variables de entorno, así que no hace falta escribir contraseñas.
+
+------------------------------------------------------------
+1) CONECTARSE Y CONFIRMAR EL CONTENEDOR
+------------------------------------------------------------
+  ssh USUARIO@SERVIDOR
+  docker ps --filter name=sifadeco_db
+      -> debe aparecer sifadeco_db con estado "Up ... (healthy)"
+
+------------------------------------------------------------
+2) HACER EL BACKUP
+------------------------------------------------------------
+  mkdir -p ~/backups
+  FECHA=$(date +%Y%m%d_%H%M)
+
+  # a) Formato custom (-Fc): comprimido, es el que se usa para restaurar
+  docker exec -i sifadeco_db sh -c 'pg_dump -U "$POSTGRES_USER" -d sifadecodb -Fc' \
+    > ~/backups/sifadeco_prod_$FECHA.dump
+
+  # b) Copia en SQL plano comprimido (se puede leer con un editor si hiciera falta)
+  docker exec -i sifadeco_db sh -c 'pg_dump -U "$POSTGRES_USER" -d sifadecodb' \
+    | gzip > ~/backups/sifadeco_prod_$FECHA.sql.gz
+
+  # c) Conteos al momento del backup (para comparar después)
+  docker exec -i sifadeco_db sh -c 'psql -U "$POSTGRES_USER" -d sifadecodb -c "
+    SELECT (SELECT COUNT(*) FROM tropa)        AS tropas,
+           (SELECT COUNT(*) FROM faena)        AS faenas,
+           (SELECT COUNT(*) FROM decomiso)     AS decomisos,
+           (SELECT COUNT(*) FROM departamento) AS departamentos,
+           (SELECT COUNT(*) FROM localidad)    AS localidades,
+           (SELECT COUNT(*) FROM planta)       AS plantas;"' \
+    | tee ~/backups/sifadeco_prod_${FECHA}_conteos.txt
+
+------------------------------------------------------------
+3) VERIFICAR QUE EL BACKUP SIRVE
+------------------------------------------------------------
+  # Tamaño (no debe ser de pocos KB)
+  ls -lh ~/backups/sifadeco_prod_$FECHA.*
+
+  # El archivo se puede leer y tiene los datos de las tablas principales
+  docker exec -i sifadeco_db pg_restore -l < ~/backups/sifadeco_prod_$FECHA.dump \
+    | grep "TABLE DATA" | grep -E " (tropa|faena|decomiso|departamento|localidad|planta) "
+      -> deben aparecer las 6 tablas
+
+  # PRUEBA REAL (recomendada): restaurar en una base aparte y comparar conteos.
+  # No toca la base de producción: crea "sifadeco_restore_test" y la borra al final.
+  docker exec -i sifadeco_db sh -c 'createdb -U "$POSTGRES_USER" sifadeco_restore_test'
+  docker exec -i sifadeco_db sh -c 'pg_restore -U "$POSTGRES_USER" -d sifadeco_restore_test --no-owner' \
+    < ~/backups/sifadeco_prod_$FECHA.dump
+  docker exec -i sifadeco_db sh -c 'psql -U "$POSTGRES_USER" -d sifadeco_restore_test -c "
+    SELECT (SELECT COUNT(*) FROM tropa)        AS tropas,
+           (SELECT COUNT(*) FROM faena)        AS faenas,
+           (SELECT COUNT(*) FROM decomiso)     AS decomisos,
+           (SELECT COUNT(*) FROM departamento) AS departamentos,
+           (SELECT COUNT(*) FROM localidad)    AS localidades,
+           (SELECT COUNT(*) FROM planta)       AS plantas;"'
+      -> los números deben ser IGUALES a los del paso 2c
+  docker exec -i sifadeco_db sh -c 'dropdb -U "$POSTGRES_USER" sifadeco_restore_test'
+      -> OJO: borrar SOLO sifadeco_restore_test, nunca la base real
+
+  # Huella del archivo (para verificar la copia del paso 4)
+  sha256sum ~/backups/sifadeco_prod_$FECHA.dump
+
+------------------------------------------------------------
+4) GUARDAR UNA COPIA FUERA DEL SERVIDOR
+------------------------------------------------------------
+  Desde la PC (PowerShell), no desde el servidor:
+    mkdir D:\Backups\SIFADECO
+    scp USUARIO@SERVIDOR:~/backups/sifadeco_prod_FECHA.* D:\Backups\SIFADECO\
+    Get-FileHash D:\Backups\SIFADECO\sifadeco_prod_FECHA.dump -Algorithm SHA256
+      -> el hash debe ser igual al del sha256sum del paso 3
+
+------------------------------------------------------------
+5) RESTAURAR (SOLO SI ALGO SALE MAL DESPUÉS DE LA CORRECCIÓN)
+------------------------------------------------------------
+  ATENCIÓN: esto REEMPLAZA los datos de producción por los del backup.
+  Todo lo cargado después del backup se pierde. Usarlo solo como último recurso
+  y con el sistema sin uso (avisar a los usuarios / detener el backend).
+
+  docker exec -i sifadeco_db sh -c 'pg_restore -U "$POSTGRES_USER" -d sifadecodb --clean --if-exists --no-owner' \
+    < ~/backups/sifadeco_prod_FECHA.dump
+
+  Si la corrección se corrió con su transacción y todavía no se hizo COMMIT,
+  NO hace falta restaurar: alcanza con ROLLBACK;

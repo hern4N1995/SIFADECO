@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import api from '../services/api';
 import { formatDateFromDB } from '../utils/dateFormatter';
+import { HiOutlineDocumentText } from 'react-icons/hi2';
 
 export default function InformeTropa({ tropaId: tropaIdProp, embedded = false }) {
   const params = useParams();
@@ -129,7 +130,7 @@ export default function InformeTropa({ tropaId: tropaIdProp, embedded = false })
         {/* Título principal */}
         {!embedded && (
           <h1 className="text-3xl font-bold text-gray-800 text-center">
-            📄 Informe de Tropa
+            <HiOutlineDocumentText className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />Informe de Tropa
           </h1>
         )}
 

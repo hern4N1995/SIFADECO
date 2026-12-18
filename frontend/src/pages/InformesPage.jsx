@@ -3,6 +3,8 @@ import Select from 'react-select';
 import api from '../services/api';
 import { esAdmin } from '../utils/roles';
 import { getDateComponentsFromDB } from '../utils/dateFormatter';
+import { HiOutlineCalendarDays } from 'react-icons/hi2';
+import PageTitle from '../components/PageTitle';
 
 /* ------------------------------------------------------------------ */
 /*  SelectField estilizado                                            */
@@ -193,11 +195,31 @@ export default function InformesPage() {
     setLoading(true);
     setError('');
     try {
-      // Obtener decomisos y faenas
-      const decomisosRes = await api.get('/decomisos');
-      // Aumentar límite a 1000 para obtener todas las faenas del mes (máximo en la mayoría de casos)
-      const faenasRes = await api.get('/faena/faenas-realizadas', { params: { limit: 1000 } });
-      const detallesRes = await api.get('/faena/detalles-categorias');
+      // Pedir al servidor SOLO el mes elegido (antes se pedían las últimas 1000 faenas y
+      // los últimos 500 decomisos de todo el sistema, y los meses anteriores quedaban
+      // incompletos). Se agrega 1 día de margen a cada lado por la zona horaria; el filtro
+      // exacto por mes y planta se sigue haciendo abajo, igual que antes.
+      const aISO = (d) =>
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const desdeRango = aISO(new Date(parseInt(año), parseInt(mes) - 1, 0)); // último día del mes anterior
+      const hastaRango = aISO(new Date(parseInt(año), parseInt(mes), 1)); // primer día del mes siguiente
+      const SIN_LIMITE = 100000;
+      const plantaParam =
+        esAdmin(rol) && plantaSeleccionada && plantaSeleccionada !== ''
+          ? { id_planta: plantaSeleccionada }
+          : {};
+
+      const [decomisosRes, faenasRes, detallesRes] = await Promise.all([
+        api.get('/decomisos', {
+          params: { faena_desde: desdeRango, faena_hasta: hastaRango, limit: SIN_LIMITE, ...plantaParam },
+        }),
+        api.get('/faena/faenas-realizadas', {
+          params: { desde: desdeRango, hasta: hastaRango, limit: SIN_LIMITE, ...plantaParam },
+        }),
+        api.get('/faena/detalles-categorias', {
+          params: { desde: desdeRango, hasta: hastaRango, ...plantaParam },
+        }),
+      ]);
       let decomisosData = decomisosRes.data || [];
       let faenasData = faenasRes.data?.faenas || faenasRes.data || [];
       let detallesFaenaData = detallesRes.data || [];
@@ -469,9 +491,9 @@ export default function InformesPage() {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 px-4 py-8 sm:px-6 sm:py-8">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
-        <h1 className="text-2xl md:text-3xl font-extrabold text-gray-800 text-center drop-shadow mb-8">
-          📋 Informe Mensual
-        </h1>
+        <PageTitle icon={HiOutlineCalendarDays} subtitle="Resumen mensual de faenas y decomisos" className="mb-8">
+          Informe Mensual
+        </PageTitle>
 
         {/* Filtros */}
         <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 mb-6 no-print">
@@ -609,7 +631,11 @@ export default function InformesPage() {
 
           {/* Contenido del reporte */}
           <div className="p-2 sm:p-4 md:p-8 overflow-x-auto w-full">
-            {diasOrdenados.length === 0 ? (
+            {/* Se muestra el informe si en el mes hubo faenas O decomisos (antes solo miraba
+                los decomisos y un mes con faenas pero sin decomisos aparecía vacío). */}
+            {diasOrdenados.length === 0 &&
+            Object.keys(animalesFaenados).length === 0 &&
+            Object.keys(titularesPorCategoria).length === 0 ? (
               <p className="text-gray-500 text-center py-8 text-xs sm:text-sm">
                 No hay datos registrados para este período
               </p>
@@ -712,6 +738,16 @@ export default function InformesPage() {
                         </tr>
                       </thead>
                       <tbody>
+                        {enfermedades.size === 0 && (
+                          <tr>
+                            <td
+                              colSpan="3"
+                              className="px-2 sm:px-3 py-3 text-center text-gray-500 border border-gray-300 text-[10px] sm:text-xs"
+                            >
+                              Sin decomisos registrados en el período
+                            </td>
+                          </tr>
+                        )}
                         {Array.from(enfermedades)
                           .sort()
                           .map((enfermedad) => {

@@ -5,13 +5,18 @@ import { useEffect, useState, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { esAdmin } from '../utils/roles';
 import Select from 'react-select';
+import FiltroPlanta from '../components/FiltroPlanta';
 import api from '../services/api.js';
 import AppNotification from 'src/components/AppNotification';
 import { formatDateFromDB } from '../utils/dateFormatter';
-import { isPlainLeftClick } from '../utils/navigation';
+import { isPlainLeftClick, esClicDeFila } from '../utils/navigation';
 import InformeTropa from './InformeTropa';
 import ModalAccessible from '../components/ModalAccessible';
 import FloatingHorizontalScrollbar from '../components/FloatingHorizontalScrollbar';
+import PageTitle from '../components/PageTitle';
+import { HiOutlineQueueList, HiOutlinePencilSquare, HiOutlineDocumentText, HiOutlineTrash, HiOutlineExclamationTriangle, HiOutlineUser, HiOutlineBuildingOffice2, HiOutlineHashtag, HiOutlineUserGroup, HiOutlineInbox } from 'react-icons/hi2';
+import TableSkeleton from '../components/TableSkeleton';
+import { HiOutlineClock } from 'react-icons/hi2';
 const INPUT_BASE_CLASS =
   'w-full border-2 border-gray-200 rounded-lg px-4 py-3 text-sm transition-all duration-200 ' +
   'focus:border-green-500 focus:ring-4 focus:ring-green-100 focus:outline-none hover:border-green-300 bg-gray-50';
@@ -487,7 +492,7 @@ export default function TropasCargadas() {
             disabled
             className="px-3 py-1.5 rounded-md text-sm transition bg-gray-100 text-gray-400 cursor-not-allowed"
           >
-            ✏️ Modificar
+            <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1" aria-hidden="true" />Modificar
           </button>
         ) : (
           <Link
@@ -495,16 +500,16 @@ export default function TropasCargadas() {
             onClick={(e) => {
               if (isPlainLeftClick(e)) window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="inline-block px-3 py-1.5 rounded-md text-sm transition bg-green-50 hover:bg-green-100 text-green-700"
+            className="inline-block px-3 py-1.5 rounded-md text-sm transition bg-amber-50 hover:bg-amber-100 text-amber-700 font-medium"
           >
-            ✏️ Modificar
+            <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1" aria-hidden="true" />Modificar
           </Link>
         )}
         <button
           onClick={() => setTropaResumenId(tropa.id_tropa)}
-          className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-md text-sm"
+          className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-md text-sm font-medium transition"
         >
-          📄 Resumen
+          <HiOutlineDocumentText className="inline-block align-[-3px] mr-1" aria-hidden="true" />Resumen
         </button>
         {canDelete && (
           <button
@@ -512,12 +517,12 @@ export default function TropasCargadas() {
             className="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 rounded-md text-sm"
             title="Solicitar eliminación de esta tropa"
           >
-            🗑️ Eliminar
+            <HiOutlineTrash className="inline-block align-[-3px] mr-1" aria-hidden="true" />Eliminar
           </button>
         )}
         {isPending && (
           <span className="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded font-semibold">
-            ⏳ Pendiente
+            <HiOutlineClock className="inline-block align-[-2px] mr-1" aria-hidden="true" />Pendiente
           </span>
         )}
       </div>
@@ -533,11 +538,13 @@ export default function TropasCargadas() {
         onClose={() => setAviso({ show: false, type: 'success', text: '' })}
       />
       <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-4">
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-8">
-            📋 Tropas Cargadas
-          </h1>
-        </div>
+        <PageTitle
+          icon={HiOutlineQueueList}
+          subtitle="Consultá, modificá o solicitá la eliminación de las tropas registradas"
+          className="mb-8"
+        >
+          Tropas Cargadas
+        </PageTitle>
 
         {/* FILTROS */}
         <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-end justify-between mb-6">
@@ -594,6 +601,12 @@ export default function TropasCargadas() {
               />
             </div>
 
+            {/* Solo Admin / Superadmin */}
+            <FiltroPlanta
+              value={selectedPlanta?.value ?? ''}
+              onChange={(id) => setSelectedPlanta(id ? { value: id } : null)}
+            />
+
             {rangeInvalid && (
               <div className="text-xs sm:text-sm text-red-600 self-center">
                 Rango inválido
@@ -645,17 +658,13 @@ export default function TropasCargadas() {
           </div>
         </div>
 
-        {loading && (
-          <div className="text-center py-6 text-gray-500">
-            Cargando tropas...
-          </div>
-        )}
+        {loading && <TableSkeleton rows={8} columns={8} label="Cargando tropas..." />}
         {error && <div className="text-center py-4 text-red-600">{error}</div>}
 
-        {!loading && paginatedTropas.length === 0 && !error ? (
+        {loading ? null : paginatedTropas.length === 0 && !error ? (
           <div className="text-center py-12">
             <div className="inline-flex items-center justify-center w-14 h-14 bg-gray-200 rounded-full mb-3">
-              <span className="text-xl">🐄</span>
+              <HiOutlineInbox className="text-2xl text-gray-500" aria-hidden="true" />
             </div>
             <p className="text-gray-500 text-sm sm:text-lg">
               No hay tropas registradas para tu planta
@@ -673,7 +682,7 @@ export default function TropasCargadas() {
                   style={{ minWidth: 0, width: '100%' }}
                   className="min-w-full text-xs sm:text-sm text-gray-700"
                 >
-                  <thead className="bg-green-700 text-white uppercase tracking-wide text-[10px] sm:text-xs">
+                  <thead className="bg-green-700 text-white text-[11px] sm:text-[13px] font-semibold">
                     <tr>
                       <th className="px-2 sm:px-3 py-2 text-left">N° Tropa</th>
                       <th className="px-2 sm:px-3 py-2 text-left">Fecha</th>
@@ -695,7 +704,8 @@ export default function TropasCargadas() {
                       return (
                         <tr
                           key={tropa.id_tropa}
-                          className={`transition ${
+                          onClick={(e) => esClicDeFila(e) && setTropaResumenId(tropa.id_tropa)}
+                          className={`transition cursor-pointer ${
                             isPending
                               ? 'bg-yellow-50 hover:bg-yellow-100 opacity-75'
                               : 'hover:bg-green-50'
@@ -717,11 +727,15 @@ export default function TropasCargadas() {
                           <td className={`px-2 sm:px-3 py-2 text-center tabular-nums ${isPending ? 'line-through text-yellow-700' : ''}`}>
                             {Number(tropa.cantidad_total) || 0}
                           </td>
-                          <td className={`px-2 sm:px-3 py-2 truncate max-w-xs break-words ${isPending ? 'line-through text-yellow-700' : ''}`}>
-                            {tropa.productor_nombre || tropa.productor || '—'}
+                          <td className={`px-2 sm:px-3 py-2 max-w-xs ${isPending ? 'line-through text-yellow-700' : ''}`}>
+                            <div className="line-clamp-2 break-words" title={tropa.productor_nombre || tropa.productor || ''}>
+                              {tropa.productor_nombre || tropa.productor || '—'}
+                            </div>
                           </td>
-                          <td className={`px-2 sm:px-3 py-2 truncate max-w-xs break-words ${isPending ? 'line-through text-yellow-700' : ''}`}>
-                            {tropa.titular || '—'}
+                          <td className={`px-2 sm:px-3 py-2 max-w-xs ${isPending ? 'line-through text-yellow-700' : ''}`}>
+                            <div className="line-clamp-2 break-words" title={tropa.titular || ''}>
+                              {tropa.titular || '—'}
+                            </div>
                           </td>
                           <td className={`px-2 sm:px-3 py-2 text-[11px] sm:text-sm break-words ${isPending ? 'line-through text-yellow-700' : 'text-gray-700'}`}>
                             {tropa.dte_dtu || '—'}
@@ -747,7 +761,8 @@ export default function TropasCargadas() {
                 {paginatedTropas.map((tropa) => (
                   <div
                     key={tropa.id_tropa}
-                    className="group bg-white rounded-lg shadow-md hover:shadow-lg transition-all duration-300 p-2 text-xs border border-gray-100 hover:border-green-200 max-w-full box-border"
+                    onClick={(e) => esClicDeFila(e) && setTropaResumenId(tropa.id_tropa)}
+                    className="group cursor-pointer bg-white rounded-lg shadow-md hover:shadow-lg transition-all duration-300 p-2 text-xs border border-gray-100 hover:border-green-200 max-w-full box-border"
                   >
                     <div className="flex justify-between items-start mb-2">
                       <div className="flex items-center space-x-1">
@@ -764,13 +779,13 @@ export default function TropasCargadas() {
                     <div className="space-y-1 mb-2">
                       <div className="flex items-start space-x-1">
                         <span className="text-gray-400 text-[11px] mt-0.5">
-                          👤
+                          <HiOutlineUser size={13} aria-hidden="true" />
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="font-semibold text-gray-800 text-[11px] truncate">
                             Titular
                           </p>
-                          <p className="text-gray-700 font-medium text-[11px] truncate">
+                          <p className="text-gray-700 font-medium text-[11px] line-clamp-2 break-words">
                             {tropa.titular || '—'}
                           </p>
                         </div>
@@ -779,7 +794,7 @@ export default function TropasCargadas() {
                       {esAdmin(rol) && (
                         <div className="flex items-start space-x-1">
                           <span className="text-gray-400 text-[11px] mt-0.5">
-                            🏭
+                            <HiOutlineBuildingOffice2 size={13} aria-hidden="true" />
                           </span>
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold text-gray-800 text-[11px]">
@@ -794,7 +809,7 @@ export default function TropasCargadas() {
 
                       <div className="flex items-start space-x-1">
                         <span className="text-gray-400 text-[11px] mt-0.5">
-                          🐄
+                          <HiOutlineHashtag size={13} aria-hidden="true" />
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="font-semibold text-gray-800 text-[11px]">
@@ -808,13 +823,13 @@ export default function TropasCargadas() {
 
                       <div className="flex items-start space-x-1">
                         <span className="text-gray-400 text-[11px] mt-0.5">
-                          �🏠
+                          <HiOutlineUserGroup size={13} aria-hidden="true" />
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="font-semibold text-gray-800 text-[11px]">
                             Productor
                           </p>
-                          <p className="text-gray-600 text-[11px] truncate">
+                          <p className="text-gray-600 text-[11px] line-clamp-2 break-words">
                             {tropa.productor_nombre || tropa.productor || '—'}
                           </p>
                         </div>
@@ -822,7 +837,7 @@ export default function TropasCargadas() {
 
                       <div className="flex items-start space-x-1">
                         <span className="text-gray-400 text-[11px] mt-0.5">
-                          📄
+                          <HiOutlineDocumentText size={13} aria-hidden="true" />
                         </span>
                         <div className="min-w-0 flex-1">
                           <p className="font-semibold text-gray-800 text-[11px]">
@@ -918,7 +933,7 @@ export default function TropasCargadas() {
                 <>
                   <div className="flex justify-between items-start mb-4">
                     <h2 className="text-lg font-bold text-slate-800">
-                      ⚠️ Solicitar Eliminación de Tropa
+                      <HiOutlineExclamationTriangle className="inline-block align-[-3px] mr-1.5 text-red-600" aria-hidden="true" />Solicitar Eliminación de Tropa
                     </h2>
                     <button
                       onClick={() => {
@@ -934,7 +949,7 @@ export default function TropasCargadas() {
 
                   <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
                     <p className="text-sm text-yellow-800 font-medium mb-2">
-                      ⚠️ <strong>Advertencia importante:</strong>
+                      <HiOutlineExclamationTriangle className="inline-block align-[-3px] mr-1 text-amber-600" aria-hidden="true" /><strong>Advertencia importante:</strong>
                     </p>
                     <ul className="text-xs text-yellow-700 space-y-1 list-disc list-inside">
                       <li>Esto solicitará la eliminación de <strong>TODA</strong> la tropa</li>

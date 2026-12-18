@@ -1,9 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
 import AppNotification from 'src/components/AppNotification';
 import DetalleFaenaForm from '../components/DetalleFaenaForm';
 import { formatDateForAPI } from '../utils/dateFormatter';
+import {
+  HiArrowLeft,
+  HiOutlineArrowPath,
+  HiOutlineCheckCircle,
+  HiOutlineExclamationTriangle,
+  HiOutlineScissors,
+} from 'react-icons/hi2';
 
 const DetableFaenaPage = () => {
   const { idTropa } = useParams();
@@ -183,16 +190,27 @@ const DetableFaenaPage = () => {
       const res = await api.post('/faena/registrar', payload);
 
       console.log('[DetalleFaenaPage] Respuesta exitosa:', res.data);
-      mostrarAviso('success', 'Faena registrada correctamente.');
+      // (Sin aviso flotante: la pantalla de confirmación ya lo indica)
+
+      // Animales que le quedan a la tropa después de esta faena
+      const faenadosAhora = datos.categorias.reduce((s, c) => s + (Number(c.cantidad) || 0), 0);
+      const remanenteAntes = (faena.categorias || []).reduce(
+        (s, c) => s + (Number(c.remanente) || 0),
+        0,
+      );
 
       setResumen({
         id_faena: res.data.id_faena,
         fecha: datos.fecha,
         hora: datos.hora,
         n_tropa: faena.n_tropa,
+        dte_dtu: faena.dte_dtu,
         especie: faena.especie,
-        categorias: datos.categorias,
+        categorias: datos.categorias.filter((c) => Number(c.cantidad) > 0),
+        total: faenadosAhora,
+        restantes: Math.max(remanenteAntes - faenadosAhora, 0),
       });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       console.error('[DetalleFaenaPage] Error al guardar faena:', err);
 
@@ -243,18 +261,26 @@ const DetableFaenaPage = () => {
                 onClick={handleRetry}
                 className="px-4 py-2 rounded-lg bg-red-700 text-white hover:bg-red-800 transition-colors"
               >
-                🔄 Reintentar
+                <HiOutlineArrowPath className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Reintentar
               </button>
               <button
                 onClick={() => navigate('/faena')}
                 className="px-4 py-2 rounded-lg bg-gray-600 text-white hover:bg-gray-700 transition-colors"
               >
-                🔙 Volver a Faena
+                <HiArrowLeft className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Volver a Faena
               </button>
             </div>
           </div>
         ) : resumen ? (
-          <ResumenFaena resumen={resumen} />
+          <ResumenFaena
+            resumen={resumen}
+            formatDate={formatDate}
+            onSeguirFaenando={() => {
+              // Vuelve al formulario de esta misma tropa con los remanentes actualizados
+              setResumen(null);
+              handleRetry();
+            }}
+          />
         ) : faena ? (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
@@ -287,7 +313,7 @@ const DetableFaenaPage = () => {
               onClick={() => navigate('/faena')}
               className="mt-4 px-4 py-2 rounded-lg bg-yellow-700 text-white hover:bg-yellow-800"
             >
-              🔙 Volver a FaenaPage
+              <HiArrowLeft className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Volver a Faena
             </button>
           </div>
         )}
@@ -303,39 +329,122 @@ const Card = ({ title, value }) => (
   </div>
 );
 
-const ResumenFaena = ({ resumen }) => (
-  <div className="w-full max-w-3xl mx-auto space-y-6 bg-green-50 border border-green-200 rounded-xl p-6">
-    <h2 className="text-xl font-bold text-green-800">
-      ✅ Faena registrada correctamente
-    </h2>
-    <p>
-      <strong>ID Faena:</strong> {resumen.id_faena}
-    </p>
-    <p>
-      <strong>Tropa:</strong> {resumen.n_tropa}
-    </p>
-    <p>
-      <strong>Fecha:</strong> {resumen.fecha}
-    </p>
-    <p>
-      <strong>Especie:</strong> {resumen.especie}
-    </p>
-    <h3 className="font-semibold mt-4">Categorías faenadas:</h3>
-    <ul className="list-disc pl-5 text-slate-700">
-      {resumen.categorias.map((cat, i) => (
-        <li key={i}>
-          {cat.nombre || `Detalle ${cat.id_tropa_detalle}`}: {cat.cantidad}{' '}
-          animales
-        </li>
-      ))}
-    </ul>
-    <button
-      onClick={() => (window.location.href = '/faena')}
-      className="mt-6 px-6 py-3 rounded-lg bg-green-700 text-white font-semibold hover:bg-green-800 focus:outline-none focus:ring-2 focus:ring-green-600 transition"
-    >
-      🔙 Volver a FaenaPage
-    </button>
-  </div>
-);
+// Confirmación después de registrar: resumen + próximos pasos
+const ResumenFaena = ({ resumen, formatDate, onSeguirFaenando }) => {
+  const ico = 'inline-block align-[-3px] mr-1.5';
+  const boton =
+    'inline-flex items-center justify-center px-4 py-2.5 rounded-lg font-semibold text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600';
+
+  return (
+    <div className="w-full max-w-3xl mx-auto bg-white rounded-2xl shadow-lg ring-1 ring-slate-200 overflow-hidden">
+      {/* Encabezado */}
+      <div className="bg-green-50 border-b border-green-200 px-5 sm:px-6 py-5 flex items-start gap-4">
+        <div className="flex-shrink-0 flex items-center justify-center w-12 h-12 rounded-full bg-green-100 text-green-700">
+          <HiOutlineCheckCircle size={28} aria-hidden="true" />
+        </div>
+        <div className="min-w-0">
+          <h2 className="text-lg sm:text-xl font-bold text-green-800">
+            Faena #{resumen.id_faena} registrada
+          </h2>
+          <p className="text-sm text-slate-600 mt-0.5">
+            Tropa <span className="font-semibold text-slate-800">{resumen.n_tropa}</span>
+            {resumen.dte_dtu && <> · DTE/DTU {resumen.dte_dtu}</>}
+            {' · '}
+            {formatDate(resumen.fecha)}
+            {resumen.hora && ` ${resumen.hora}`}
+          </p>
+        </div>
+      </div>
+
+      <div className="px-5 sm:px-6 py-5 space-y-5">
+        {/* Animales faenados */}
+        <div className="overflow-hidden rounded-lg border border-slate-200">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-slate-600">
+              <tr>
+                <th className="px-4 py-2 text-left font-semibold">{resumen.especie}</th>
+                <th className="px-4 py-2 text-right font-semibold">Faenados</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {resumen.categorias.map((cat, i) => (
+                <tr key={cat.id_tropa_detalle ?? i}>
+                  <td className="px-4 py-2 text-slate-700">
+                    {cat.nombre || `Detalle ${cat.id_tropa_detalle}`}
+                  </td>
+                  <td className="px-4 py-2 text-right font-medium text-slate-800">{cat.cantidad}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="bg-green-50 border-t border-green-200">
+                <td className="px-4 py-2 font-bold text-green-800">Total</td>
+                <td className="px-4 py-2 text-right font-bold text-green-800">{resumen.total}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        {/* Estado de la tropa */}
+        {resumen.restantes > 0 ? (
+          <div className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
+            <HiOutlineExclamationTriangle size={18} className="flex-shrink-0 mt-0.5" aria-hidden="true" />
+            <span>
+              A la tropa le {resumen.restantes === 1 ? 'queda' : 'quedan'}{' '}
+              <strong>{resumen.restantes}</strong> {resumen.restantes === 1 ? 'animal' : 'animales'} por faenar.
+            </span>
+          </div>
+        ) : (
+          <div className="flex items-start gap-2 rounded-lg bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-800">
+            <HiOutlineCheckCircle size={18} className="flex-shrink-0 mt-0.5" aria-hidden="true" />
+            <span>La tropa quedó faenada por completo.</span>
+          </div>
+        )}
+
+        {/* Próximos pasos */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <Link
+            to={`/decomisos/nuevo/${resumen.id_faena}`}
+            className={`${boton} bg-green-700 text-white hover:bg-green-800 shadow`}
+          >
+            <HiOutlineScissors className={ico} aria-hidden="true" />
+            Registrar decomisos de esta faena
+          </Link>
+          {resumen.restantes > 0 ? (
+            <button
+              type="button"
+              onClick={onSeguirFaenando}
+              className={`${boton} bg-green-50 text-green-700 hover:bg-green-100`}
+            >
+              <HiOutlineArrowPath className={ico} aria-hidden="true" />
+              Seguir faenando esta tropa
+            </button>
+          ) : (
+            <Link
+              to="/faena/faenas-realizadas"
+              className={`${boton} bg-blue-50 text-blue-700 hover:bg-blue-100`}
+            >
+              <HiOutlineCheckCircle className={ico} aria-hidden="true" />
+              Ver en Faenas Realizadas
+            </Link>
+          )}
+          <Link to="/faena" className={`${boton} bg-slate-100 text-slate-700 hover:bg-slate-200`}>
+            <HiArrowLeft className={ico} aria-hidden="true" />
+            Volver a Tropas a Faenar
+          </Link>
+          {resumen.restantes > 0 && (
+            <Link
+              to="/faena/faenas-realizadas"
+              className={`${boton} bg-blue-50 text-blue-700 hover:bg-blue-100`}
+            >
+              <HiOutlineCheckCircle className={ico} aria-hidden="true" />
+              Ver en Faenas Realizadas
+            </Link>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export default DetableFaenaPage;

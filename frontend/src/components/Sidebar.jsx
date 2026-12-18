@@ -1,8 +1,151 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, createElement } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { HiMenu, HiX } from 'react-icons/hi';
+import {
+  HiOutlineUserCircle,
+  HiOutlineClipboardDocumentList,
+  HiOutlineCheckCircle,
+  HiOutlinePlusCircle,
+  HiOutlineQueueList,
+  HiOutlineScissors,
+  HiOutlineArchiveBox,
+  HiOutlineCalendarDays,
+  HiOutlineChartBar,
+  HiOutlineDocumentChartBar,
+  HiOutlineUsers,
+  HiOutlineMap,
+  HiOutlineSquares2X2,
+  HiOutlineMapPin,
+  HiOutlineBuildingOffice2,
+  HiOutlineIdentification,
+  HiOutlineUserGroup,
+  HiOutlineHeart,
+  HiOutlineExclamationCircle,
+  HiOutlinePuzzlePiece,
+  HiOutlineTag,
+  HiOutlineSwatch,
+  HiOutlineRectangleStack,
+  HiOutlineTrash,
+  HiOutlineShieldCheck,
+  HiOutlinePencilSquare,
+} from 'react-icons/hi2';
 import { motion, AnimatePresence } from 'framer-motion';
 import { esSuperAdmin } from '../utils/roles';
+
+// Cada sección tiene una lista de grupos; un grupo sin "title" se muestra sin encabezado.
+const menuConfig = [
+  {
+    prefix: '/perfil',
+    title: 'Mi Perfil',
+    roles: ['1', '2', '3'],
+    groups: [{ items: [{ to: '/perfil', label: 'Ver Perfil', end: true, icon: HiOutlineUserCircle }] }],
+  },
+  {
+    prefix: '/faena',
+    title: 'Gestión de Faena',
+    roles: ['1', '2', '3'],
+    groups: [
+      {
+        items: [
+          { to: '/faena', label: 'Tropas a Faenar', end: true, icon: HiOutlineClipboardDocumentList },
+          { to: '/faena/faenas-realizadas', label: 'Faenas Realizadas', icon: HiOutlineCheckCircle },
+        ],
+      },
+    ],
+  },
+  {
+    prefix: '/tropa',
+    title: 'Gestión de Tropa',
+    roles: ['1', '2', '3'],
+    groups: [
+      {
+        items: [
+          { to: '/tropa', label: 'Ingreso de Tropa', end: true, icon: HiOutlinePlusCircle },
+          { to: '/tropas-cargadas', label: 'Tropas Cargadas', icon: HiOutlineQueueList },
+        ],
+      },
+    ],
+  },
+  {
+    prefix: '/decomiso',
+    title: 'Gestión de Decomisos',
+    roles: ['1', '2', '3'],
+    groups: [
+      {
+        items: [
+          { to: '/decomisos', label: 'Faenas a Decomisar', end: true, icon: HiOutlineScissors },
+          { to: '/decomisos/cargados', label: 'Decomisos Cargados', icon: HiOutlineArchiveBox },
+        ],
+      },
+    ],
+  },
+  {
+    prefix: '/informes',
+    title: 'Gestión de Informe',
+    roles: ['1', '2', '3'],
+    groups: [
+      {
+        items: [
+          { to: '/informes', label: 'Informe Mensual', end: true, icon: HiOutlineCalendarDays },
+          { to: '/informes/faena', label: 'Informe de Faena', icon: HiOutlineChartBar },
+          { to: '/informes/decomisos', label: 'Informe de Decomisos', icon: HiOutlineDocumentChartBar },
+        ],
+      },
+    ],
+  },
+  {
+    prefix: '/admin',
+    title: 'Gestión Administrativa',
+    roles: ['1', '2'],
+    groups: [
+      {
+        title: 'Accesos',
+        items: [{ to: '/admin/usuarios', label: 'Usuarios', icon: HiOutlineUsers }],
+      },
+      {
+        title: 'Ubicación',
+        items: [
+          { to: '/admin/provincias', label: 'Provincias', icon: HiOutlineMap },
+          { to: '/admin/departamentos', label: 'Departamentos', icon: HiOutlineSquares2X2 },
+          { to: '/admin/localidades', label: 'Localidades', icon: HiOutlineMapPin },
+        ],
+      },
+      {
+        title: 'Establecimientos y personas',
+        items: [
+          { to: '/admin/plantas', label: 'Plantas', icon: HiOutlineBuildingOffice2 },
+          { to: '/admin/titulares', label: 'Titulares', icon: HiOutlineIdentification },
+          { to: '/admin/productores', label: 'Productores', icon: HiOutlineUserGroup },
+          // Oculto porque no se usa por ahora. Para mostrarlo de nuevo: quitar "oculto: true".
+          { to: '/admin/veterinarios', label: 'Veterinarios', icon: HiOutlineHeart, oculto: true },
+        ],
+      },
+      {
+        title: 'Decomisos',
+        items: [
+          { to: '/admin/afecciones', label: 'Afecciones', icon: HiOutlineExclamationCircle },
+          { to: '/admin/partes-decomisadas', label: 'Partes Decomisadas', icon: HiOutlinePuzzlePiece },
+          { to: '/admin/tipos-parte-decomisada', label: 'Tipos Decomisada', icon: HiOutlineTag },
+        ],
+      },
+      {
+        title: 'Especies',
+        items: [
+          { to: '/admin/especies', label: 'Especies', icon: HiOutlineSwatch },
+          { to: '/admin/categorias-especie', label: 'Categorías por Especie', icon: HiOutlineRectangleStack },
+        ],
+      },
+      {
+        title: 'Control',
+        items: [
+          { to: '/admin/tropas-pendientes-eliminacion', label: 'Pendientes de Eliminación', end: true, icon: HiOutlineTrash },
+          { to: '/admin/auditoria', label: 'Auditoría', end: true, superOnly: true, icon: HiOutlineShieldCheck },
+          { to: '/admin/correcciones', label: 'Correcciones de carga', end: true, superOnly: true, icon: HiOutlinePencilSquare },
+        ],
+      },
+    ],
+  },
+];
 
 export default function Sidebar() {
   const { pathname } = useLocation();
@@ -10,7 +153,6 @@ export default function Sidebar() {
   const sidebarRef = useRef(null);
 
   const [user, setUser] = useState(null);
-  const [loadingUser, setLoadingUser] = useState(true);
 
   useEffect(() => {
     try {
@@ -18,82 +160,10 @@ export default function Sidebar() {
       setUser(storedUser);
     } catch {
       setUser(null);
-    } finally {
-      setLoadingUser(false);
     }
   }, []);
 
   const rol = user ? String(user.rol) : null;
-
-  const menuConfig = [
-    {
-      prefix: '/perfil',
-      title: 'Mi Perfil',
-      roles: ['1', '2', '3'],
-      menu: [{ to: '/perfil', label: 'Ver Perfil', end: true }],
-    },
-
-    {
-      prefix: '/faena',
-      title: 'Gestión de Faena',
-      roles: ['1', '2', '3'],
-      menu: [
-        { to: '/faena', label: 'Tropas a Faenar', end: true },
-        { to: '/faena/faenas-realizadas', label: 'Faenas Realizadas' },
-      ],
-    },
-    {
-      prefix: '/tropa',
-      title: 'Gestión de Tropa',
-      roles: ['1', '2', '3'],
-      menu: [
-        { to: '/tropa', label: 'Ingreso de Tropa', end: true },
-        { to: '/tropas-cargadas', label: 'Tropas Cargadas' },
-      ],
-    },
-    {
-      prefix: '/decomiso',
-      title: 'Gestión de Decomisos',
-      roles: ['1', '2', '3'],
-      menu: [
-        { to: '/decomisos', label: 'Faenas a Decomisar', end: true },
-        { to: '/decomisos/cargados', label: 'Decomisos Cargados' },
-      ],
-    },
-    {
-      prefix: '/informes',
-      title: 'Gestión de Informe',
-      roles: ['1', '2', '3'],
-      menu: [
-        { to: '/informes', label: 'Informe Mensual', end: true },
-        { to: '/informes/faena', label: 'Informe de Faena' },
-        { to: '/informes/decomisos', label: 'Informe de Decomisos' },
-      ],
-    },
-    {
-      prefix: '/admin',
-      title: 'Gestión Administrativa',
-      roles: ['1', '2'],
-      menu: [
-        { to: '/admin/usuarios', label: 'Usuarios' },
-        { to: '/admin/provincias', label: 'Provincias' },
-        { to: '/admin/departamentos', label: 'Departamentos' },
-        { to: '/admin/localidades', label: 'Localidades' },
-        { to: '/admin/titulares', label: 'Titulares' },
-        { to: '/admin/plantas', label: 'Plantas' },
-        { to: '/admin/productores', label: 'Productores' },
-        { to: '/admin/afecciones', label: 'Afecciones' },
-        { to: '/admin/veterinarios', label: 'Veterinarios' },
-        { to: '/admin/partes-decomisadas', label: 'Partes Decomisadas' },
-        { to: '/admin/tipos-parte-decomisada', label: 'Tipos Decomisada' },
-        { to: '/admin/especies', label: 'Especies' },
-        { to: '/admin/categorias-especie', label: 'Categorías por Especie' },
-        { to: '/admin/tropas-pendientes-eliminacion', label: 'Pendientes de Eliminación', end: true },
-        { to: '/admin/auditoria', label: 'Auditoría', end: true, superOnly: true },
-        { to: '/admin/correcciones', label: 'Correcciones de carga', end: true, superOnly: true },
-      ],
-    },
-  ];
 
   const match =
     rol &&
@@ -101,11 +171,22 @@ export default function Sidebar() {
       ({ prefix, roles }) => pathname.startsWith(prefix) && (roles.includes(rol) || esSuperAdmin(rol))
     );
 
+  // Grupos visibles para el rol (sin ítems "solo superadmin" si no corresponde)
+  const grupos = match
+    ? match.groups
+        .map((g) => ({
+          ...g,
+          items: g.items.filter(({ superOnly, oculto }) => !oculto && (!superOnly || esSuperAdmin(rol))),
+        }))
+        .filter((g) => g.items.length > 0)
+    : [];
+  const conGrupos = grupos.some((g) => g.title);
+
   const linkClass = ({ isActive }) =>
-    `block px-4 py-3 rounded-xl transition-all duration-200 ` +
+    `group flex items-center gap-3 px-3 ${conGrupos ? 'py-2' : 'py-2.5'} rounded-xl text-[15px] transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ` +
     (isActive
-      ? 'bg-white/20 text-white font-semibold shadow-lg'
-      : 'text-white/80 hover:bg-white/10 hover:text-white');
+      ? 'bg-white text-primary font-semibold shadow-md'
+      : 'text-white/85 hover:bg-white/15 hover:text-white');
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -122,6 +203,34 @@ export default function Sidebar() {
       };
     }
   }, [open]);
+
+  const renderMenu = (onItemClick) => (
+    <nav className={conGrupos ? 'space-y-5' : ''}>
+      {grupos.map((g, gi) => (
+        <div key={g.title || gi}>
+          {g.title && (
+            <p className="px-3 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/60">
+              {g.title}
+            </p>
+          )}
+          <div className="space-y-1">
+            {g.items.map(({ to, label, end, icon }) => (
+              <NavLink key={to} to={to} end={end} className={linkClass} onClick={onItemClick}>
+                {icon && createElement(icon, { size: 20, className: 'flex-shrink-0', 'aria-hidden': true })}
+                <span className="truncate">{label}</span>
+              </NavLink>
+            ))}
+          </div>
+        </div>
+      ))}
+    </nav>
+  );
+
+  const titulo = (
+    <h2 className="text-xl font-bold text-white tracking-tight mb-6 pb-4 border-b border-white/20">
+      {match?.title}
+    </h2>
+  );
 
   return (
     <>
@@ -156,50 +265,30 @@ export default function Sidebar() {
                   animate={{ x: 0 }}
                   exit={{ x: '-100%' }}
                   transition={{ type: 'tween', duration: 0.3 }}
-                  className="fixed inset-y-0 left-0 z-50 w-72 bg-gradient-to-b from-primary to-secondary flex flex-col shadow-2xl print:hidden"
+                  className="barra-sistema fixed inset-y-0 left-0 z-50 w-72 bg-gradient-to-b from-primary to-secondary flex flex-col shadow-2xl print:hidden"
                 >
-                <button
-                  onClick={() => setOpen(false)}
-                  className="absolute top-6 right-4 text-white/80 hover:text-white transition"
-                >
-                  <HiX size={24} />
-                </button>
+                  <button
+                    onClick={() => setOpen(false)}
+                    className="absolute top-6 right-4 text-white/80 hover:text-white transition"
+                    aria-label="Cerrar menú"
+                  >
+                    <HiX size={24} />
+                  </button>
 
-                <div className="p-4 sm:p-6 pt-16 sm:pt-20 flex-1 flex flex-col overflow-y-auto">
-                  <h2 className="text-xl font-bold text-white/90 mb-6 tracking-tight">
-                    {match.title}
-                  </h2>
-                  <nav className="space-y-2">
-                    {match.menu.filter(({ superOnly }) => !superOnly || esSuperAdmin(rol)).map(({ to, label, end }) => (
-                      <NavLink
-                        key={to}
-                        to={to}
-                        end={end}
-                        className={linkClass}
-                        onClick={() => setOpen(false)}
-                      >
-                        {label}
-                      </NavLink>
-                    ))}
-                  </nav>
-                </div>
-              </motion.div>
+                  <div className="p-4 sm:p-6 pt-16 sm:pt-20 flex-1 flex flex-col overflow-y-auto">
+                    {titulo}
+                    {renderMenu(() => setOpen(false))}
+                  </div>
+                </motion.div>
               </>
             )}
           </AnimatePresence>
 
-          <aside className="hidden lg:flex flex-col w-72 min-w-72 max-w-72 bg-gradient-to-b from-primary to-secondary min-h-screen p-6 shadow-xl">
-            <div className="flex-1">
-              <h2 className="text-xl font-bold text-white/90 mb-6">
-                {match.title}
-              </h2>
-              <nav className="space-y-2">
-                {match.menu.filter(({ superOnly }) => !superOnly || esSuperAdmin(rol)).map(({ to, label, end }) => (
-                  <NavLink key={to} to={to} end={end} className={linkClass}>
-                    {label}
-                  </NavLink>
-                ))}
-              </nav>
+          <aside className="barra-sistema hidden lg:flex flex-col w-72 min-w-72 max-w-72 bg-gradient-to-b from-primary to-secondary min-h-screen shadow-xl">
+            {/* El menú acompaña el scroll de la página (queda fijo debajo del header) */}
+            <div className="sticky top-20 max-h-[calc(100vh-5rem)] overflow-y-auto p-6 sidebar-scroll">
+              {titulo}
+              {renderMenu()}
             </div>
           </aside>
         </>

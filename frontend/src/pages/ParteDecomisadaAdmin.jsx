@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Select from 'react-select';
 import api from 'src/services/api';
 import AppNotification from 'src/components/AppNotification';
+import { HiOutlineCheck, HiOutlineCheckCircle, HiOutlineExclamationTriangle, HiOutlinePencilSquare, HiOutlinePlus, HiOutlinePuzzlePiece, HiOutlineTrash, HiOutlineXCircle } from 'react-icons/hi2';
 
 /* ------------------------------------------------------------------ */
 /*  Modal Component para confirmaciones y mensajes                   */
@@ -38,9 +39,9 @@ function ConfirmModal({
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full mx-4 animate-in">
         <div className="flex items-center justify-center mb-4">
-          {isSuccess && <div className="text-4xl">✅</div>}
-          {isError && <div className="text-4xl">❌</div>}
-          {type === 'confirm' && <div className="text-4xl">⚠️</div>}
+          {isSuccess && <div className="text-4xl text-green-600 flex justify-center"><HiOutlineCheckCircle aria-hidden="true" /></div>}
+          {isError && <div className="text-4xl text-red-600 flex justify-center"><HiOutlineXCircle aria-hidden="true" /></div>}
+          {type === 'confirm' && <div className="text-4xl text-amber-500 flex justify-center"><HiOutlineExclamationTriangle aria-hidden="true" /></div>}
         </div>
 
         <h2 className="text-xl font-bold text-center text-gray-800 mb-2">
@@ -417,7 +418,7 @@ export default function ParteDecomisadaAdmin() {
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
         <div className="w-full px-4 sm:px-6 lg:px-8 py-6">
           <h1 className="text-2xl sm:text-3xl font-extrabold text-center text-gray-800 drop-shadow mb-6">
-            📦{' '}
+            <HiOutlinePuzzlePiece className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />{' '}
             {editandoId
               ? 'Editar Parte Decomisada'
               : 'Agregar Parte Decomisada'}
@@ -504,7 +505,7 @@ export default function ParteDecomisadaAdmin() {
                   type="submit"
                   className="w-full bg-green-600 text-white px-2 sm:px-4 py-2 sm:py-3 rounded-lg hover:bg-green-700 transition text-xs sm:text-sm font-semibold"
                 >
-                  {editandoId ? '💾 Guardar Cambios' : '➕ Guardar'}
+                  {editandoId ? <><HiOutlineCheck className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Guardar Cambios</> : <><HiOutlinePlus className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Guardar</>}
                 </button>
               </div>
             </form>
@@ -527,7 +528,7 @@ export default function ParteDecomisadaAdmin() {
                 </h3>
                 <input
                   type="text"
-                  placeholder="🔍 Buscar parte"
+                  placeholder="Buscar parte"
                   value={filtro}
                   onChange={(e) => setFiltro(e.target.value)}
                   className="w-full border-2 border-gray-200 rounded-lg px-2 sm:px-4 py-2 sm:py-3 text-xs sm:text-sm transition-all duration-200 focus:border-green-500 focus:ring-4 focus:ring-green-100 focus:outline-none hover:border-green-300 bg-gray-50"
@@ -551,23 +552,23 @@ export default function ParteDecomisadaAdmin() {
                               : '—'}
                           </p>
                           <p>
-                            Estado: {p.estado ? '✅ Activo' : '❌ Inactivo'}
+                            Estado: {p.estado ? <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800"><HiOutlineCheckCircle className="inline-block align-[-3px] mr-1" aria-hidden="true" />Activo</span> : <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700"><HiOutlineXCircle className="inline-block align-[-3px] mr-1" aria-hidden="true" />Inactivo</span>}
                           </p>
                         </div>
                         <div className="flex gap-2 ml-2">
                           <button
                             onClick={() => iniciarEdicion(p)}
-                            className="px-3 py-2 rounded-lg bg-yellow-600 text-white text-sm hover:bg-yellow-700 transition"
+                            className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-amber-50 hover:bg-amber-100 text-amber-700"
                           >
-                            ✏️
+                            <HiOutlinePencilSquare size={16} title="Editar" />
                           </button>
                           <button
                             onClick={() =>
                               eliminar(p.id_parte_decomisada || p.id)
                             }
-                            className="px-3 py-2 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700 transition"
+                            className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-red-50 hover:bg-red-100 text-red-700"
                           >
-                            🗑️
+                            <HiOutlineTrash size={16} title="Eliminar" />
                           </button>
                         </div>
                       </div>
@@ -586,14 +587,14 @@ export default function ParteDecomisadaAdmin() {
                 </h3>
                 <input
                   type="text"
-                  placeholder="🔍 Buscar parte"
+                  placeholder="Buscar parte"
                   value={filtro}
                   onChange={(e) => setFiltro(e.target.value)}
                   className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 text-sm transition-all duration-200 focus:border-green-500 focus:ring-4 focus:ring-green-100 focus:outline-none hover:border-green-300 bg-gray-50 mb-4"
                 />
                 <div className="rounded-xl ring-1 ring-gray-200">
                   <table className="w-full table-fixed text-sm text-gray-700">
-                    <thead className="bg-green-700 text-white uppercase tracking-wider text-xs">
+                    <thead className="bg-green-700 text-white text-[13px] font-semibold">
                       <tr>
                         <th className="px-3 py-2 text-left font-semibold">
                           Nombre
@@ -630,23 +631,23 @@ export default function ParteDecomisadaAdmin() {
                               : '—'}
                           </td>
                           <td className="px-3 py-2">
-                            {p.estado ? '✅ Activo' : '❌ Inactivo'}
+                            {p.estado ? <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800"><HiOutlineCheckCircle className="inline-block align-[-3px] mr-1" aria-hidden="true" />Activo</span> : <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700"><HiOutlineXCircle className="inline-block align-[-3px] mr-1" aria-hidden="true" />Inactivo</span>}
                           </td>
                           <td className="px-3 py-2 text-center">
                             <div className="flex justify-center gap-2">
                               <button
                                 onClick={() => iniciarEdicion(p)}
-                                className="px-2 py-1 rounded-lg bg-yellow-600 text-white text-sm hover:bg-yellow-700 transition"
+                                className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-amber-50 hover:bg-amber-100 text-amber-700"
                               >
-                                ✏️
+                                <HiOutlinePencilSquare size={16} title="Editar" />
                               </button>
                               <button
                                 onClick={() =>
                                   eliminar(p.id_parte_decomisada || p.id)
                                 }
-                                className="px-2 py-1 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700 transition"
+                                className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-red-50 hover:bg-red-100 text-red-700"
                               >
-                                🗑️
+                                <HiOutlineTrash size={16} title="Eliminar" />
                               </button>
                             </div>
                           </td>
