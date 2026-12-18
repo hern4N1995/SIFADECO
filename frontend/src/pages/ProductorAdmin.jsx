@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import api from 'src/services/api';
 import { useConfirm } from 'src/components/useConfirm';
 import AppNotification from 'src/components/AppNotification';
+import { HiOutlineBarsArrowDown, HiOutlineBarsArrowUp, HiOutlineCalendarDays, HiOutlineClock, HiOutlinePencilSquare, HiOutlineTrash, HiOutlineUser, HiOutlineXCircle } from 'react-icons/hi2';
 
 /* ------------------------------------------------------------------ */
 /*  InputField institucional (igual que TropaForm / UsuarioPage)      */
@@ -329,7 +330,7 @@ export default function ProductorAdmin() {
       {dialogoConfirmacion}
       <div className="max-w-6xl mx-auto space-y-8">
         <h1 className="text-2xl md:text-3xl font-extrabold text-gray-800 text-center drop-shadow mb-8">
-          👤 Agregar Productor
+          <HiOutlineUser className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />Agregar Productor
         </h1>
         {/* Formulario */}
         <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-4 sm:p-6">
@@ -381,7 +382,7 @@ export default function ProductorAdmin() {
           />
           {error && (
             <div className="mt-4 flex items-center gap-2 text-red-700">
-              <span className="text-lg">❌</span>
+              <HiOutlineXCircle size={20} className="flex-shrink-0" aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
@@ -395,7 +396,7 @@ export default function ProductorAdmin() {
               <h3 className="text-lg font-semibold text-gray-800 mb-4">Editar Productor</h3>
               {error && (
                 <div className="mb-4 flex items-center gap-2 text-red-700 text-sm">
-                  <span className="text-lg">❌</span>
+                  <HiOutlineXCircle size={20} className="flex-shrink-0" aria-hidden="true" />
                   <span>{error}</span>
                 </div>
               )}
@@ -461,7 +462,7 @@ export default function ProductorAdmin() {
                 }`}
                 title="Más recientes primero"
               >
-                🔄 Recientes
+                <HiOutlineClock className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Recientes
               </button>
               <button
                 onClick={() => { setOrdenamiento('antiguos'); setPaginaActual(1); }}
@@ -472,7 +473,7 @@ export default function ProductorAdmin() {
                 }`}
                 title="Más antiguos primero"
               >
-                📅 Antiguos
+                <HiOutlineCalendarDays className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Antiguos
               </button>
               <button
                 onClick={() => { setOrdenamiento('az'); setPaginaActual(1); }}
@@ -483,7 +484,7 @@ export default function ProductorAdmin() {
                 }`}
                 title="Alfabético A-Z"
               >
-                🔤 A-Z
+                <HiOutlineBarsArrowDown className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />A-Z
               </button>
               <button
                 onClick={() => { setOrdenamiento('za'); setPaginaActual(1); }}
@@ -494,7 +495,7 @@ export default function ProductorAdmin() {
                 }`}
                 title="Alfabético Z-A"
               >
-                🔤 Z-A
+                <HiOutlineBarsArrowUp className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Z-A
               </button>
             </div>
           </div>
@@ -516,15 +517,15 @@ export default function ProductorAdmin() {
                     <div className="mt-3 sm:mt-0 flex gap-2">
                       <button
                         onClick={() => handleEditar(p)}
-                        className="px-3 py-2 rounded-lg bg-yellow-600 text-white text-sm hover:bg-yellow-700 transition"
+                        className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-amber-50 hover:bg-amber-100 text-amber-700"
                       >
-                        ✏️ Editar
+                        <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Editar
                       </button>
                       <button
                         onClick={() => handleEliminar(p.id_productor)}
-                        className="px-3 py-2 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700 transition"
+                        className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-red-50 hover:bg-red-100 text-red-700"
                       >
-                        🗑️ Eliminar
+                        <HiOutlineTrash className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Eliminar
                       </button>
                     </div>
                   </li>

@@ -4,6 +4,7 @@ import Select from 'react-select';
 import api from '../services/api'; // tu instancia axios
 import AppNotification from './AppNotification';
 import { formatDateForAPI } from '../utils/dateFormatter';
+import { HiXMark } from 'react-icons/hi2';
 
 /* ---------- Visual constants ---------- */
 const INPUT_BASE_CLASS =
@@ -176,7 +177,7 @@ function Modal({ children, onClose }) {
           onClick={onClose}
           className="absolute top-2 right-2 text-gray-500 hover:text-gray-700"
         >
-          ✖
+          <HiXMark size={20} aria-hidden="true" />
         </button>
         {children}
       </div>
@@ -895,12 +896,15 @@ export default function TropaForm({ onCreated }) {
 
   const deptOptions = useMemo(
     () =>
-      departamentos.map((d) => ({
-        value: String(d.id_departamento ?? d.id ?? ''),
-        label: `${d.nombre_departamento}${
-          d.provincia ? ' — ' + d.provincia : ''
-        }`,
-      })),
+      departamentos
+        .map((d) => ({
+          value: String(d.id_departamento ?? d.id ?? ''),
+          label: `${d.nombre_departamento}${
+            d.provincia ? ' — ' + d.provincia : ''
+          }`,
+        }))
+        // Orden alfabético (ignora mayúsculas y acentos)
+        .sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' })),
     [departamentos]
   );
   const locOptions = useMemo(
@@ -926,15 +930,17 @@ export default function TropaForm({ onCreated }) {
           value: String(p.id_productor ?? p.id ?? ''),
           label: p.cuit ? `${p.nombre} (${formatCUIT(p.cuit)})` : p.nombre || '',
         }))
-        .sort((a, b) => a.label.localeCompare(b.label)),
+        .sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' })),
     [productores]
   );
   const titOptions = useMemo(
     () =>
-      titulares.map((t) => ({
-        value: String(t.id_titular_faena ?? t.id ?? ''),
-        label: t.nombre || '',
-      })),
+      titulares
+        .map((t) => ({
+          value: String(t.id_titular_faena ?? t.id ?? ''),
+          label: t.nombre || '',
+        }))
+        .sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' })),
     [titulares]
   );
   const provOptions = useMemo(
@@ -1314,7 +1320,7 @@ export default function TropaForm({ onCreated }) {
           </div>
 
           <div className="flex flex-col">
-            <label className="mb-2 font-semibold text-gray-700 text-sm">
+            <label className="mb-1 font-semibold text-gray-700 text-sm">
               Guía Policial
             </label>
             <input
@@ -1371,8 +1377,8 @@ export default function TropaForm({ onCreated }) {
           </div>
 
           <div className="flex flex-col">
-            <label className="font-semibold text-gray-700 text-sm mb-0.5">
-              Localidad <span className="font-normal text-gray-500">(opcional)</span>
+            <label className="flex items-center min-h-[1.375rem] font-semibold text-gray-700 text-sm mb-0.5">
+              Localidad&nbsp;<span className="font-normal text-gray-500">(opcional)</span>
             </label>
             <SelectField
               label=""
@@ -1384,9 +1390,9 @@ export default function TropaForm({ onCreated }) {
               placeholder={
                 form.id_departamento
                   ? locOptions.length
-                    ? 'Seleccione una localidad (opcional)'
-                    : 'No hay localidades para este departamento'
-                  : 'Primero seleccione un departamento'
+                    ? 'Seleccione una localidad'
+                    : 'Sin localidades cargadas'
+                  : 'Elija un departamento'
               }
               isDisabled={!form.id_departamento}
             />

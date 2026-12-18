@@ -1,0 +1,691 @@
+RESPALDO - MEJORAS VISUALES
+Fecha: 16/12/2026
+
+Hay DOS tandas, cada una con su carpeta:
+  antes\   -> estado previo a la TANDA 1 (header, footer, menú lateral, auditoría...)
+  antes2\  -> estado previo a la TANDA 2 (emojis de administración, botones, tablas,
+              carga, inicio). Ver la sección "TANDA 2" al final.
+Para deshacer todo: restaurar primero "antes2" y después "antes".
+Para deshacer solo la tanda 2: restaurar solo "antes2".
+
+Esta carpeta guarda los archivos tal como estaban ANTES de las mejoras visuales,
+para poder volver atrás si hace falta. No forma parte de la aplicación: se puede
+borrar cuando las mejoras estén aprobadas (y conviene no subirla al repositorio).
+
+------------------------------------------------------------
+QUÉ SE CAMBIÓ (solo estilo, sin cambiar funcionalidades)
+------------------------------------------------------------
+Header.jsx
+  - Logo y nombre a la izquierda, alineados con el menú lateral (header a lo ancho).
+  - Sección activa como "píldora" blanca; queda marcada en todas sus pantallas
+    (ej. "Tropa" también en Tropas Cargadas, "Admin" en toda la administración).
+  - Menú de perfil como tarjeta blanca con íconos.
+  - Se quitaron Auditoría y Correcciones del header (siguen en el menú lateral de
+    Admin, grupo "Control"), para no tenerlos duplicados.
+  NOTA: la copia de respaldo es la del último commit. La línea "Área de Sistemas"
+  que se agregó a mano después NO está en la copia: si se restaura, volver a agregarla.
+
+Footer.jsx
+  - Gris oscuro neutro, más compacto, línea verde arriba, redes en círculos.
+    Mismo contenido y mismos enlaces.
+
+Sidebar.jsx + index.css
+  - Íconos en cada opción; opción activa en blanco.
+  - Admin dividido en grupos: Accesos, Ubicación, Establecimientos y personas,
+    Decomisos, Especies, Control.
+  - El menú acompaña el scroll (queda fijo debajo del header). index.css: barra de
+    scroll fina para el menú.
+
+AuditoriaPage.jsx, CorreccionesCargaPage.jsx, EditorCorreccionGenerica.jsx
+  - Mismo estilo que el resto de las vistas de administración (título, tarjetas,
+    campos, tabla con encabezado verde, etiquetas de color). Lógica sin cambios.
+
+PageTitle.jsx (ARCHIVO NUEVO)
+  - Título de página uniforme (ícono + título + subtítulo). Lo usan:
+    Tropa.jsx (Ingreso de Tropas), TropasCargadas, FaenaPage (Tropas a Faenar),
+    FaenasRealizadasPage, FaenasADecomisar, DecomisosCargadosPage.
+
+TropasCargadas, FaenaPage, FaenasADecomisar, DecomisosCargadosPage
+  - Emojis de títulos, botones y avisos reemplazados por íconos.
+
+TropaForm.jsx
+  - Guía Policial y Localidad alineados con sus vecinos; textos de ayuda de
+    Localidad más cortos (ya no ocupan 2 renglones); ícono de cerrar del modal.
+
+------------------------------------------------------------
+CÓMO REVERTIR
+------------------------------------------------------------
+Todo (PowerShell, desde la carpeta del repositorio SIFADECO):
+
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes\frontend\* .\frontend\
+  Remove-Item .\frontend\src\components\PageTitle.jsx
+
+Un solo archivo (ejemplo, el footer):
+
+  Copy-Item -Force .\respaldo_mejoras_visuales\antes\frontend\src\components\Footer.jsx .\frontend\src\components\Footer.jsx
+
+IMPORTANTE: las vistas TropasCargadas, FaenaPage, FaenasRealizadasPage,
+FaenasADecomisar y DecomisosCargadosPage usan PageTitle.jsx. Si se restauran
+esas vistas, se puede borrar PageTitle.jsx; si se borra PageTitle.jsx sin
+restaurarlas, la app no compila.
+
+Las copias de esas vistas ya incluyen los cambios anteriores (clic en fila,
+textos en 2 renglones, cierre del overlay), así que revertir las mejoras
+visuales NO deshace esos cambios.
+
+Archivos respaldados (carpeta "antes"):
+  frontend/src/components/Header.jsx (versión del último commit)
+  frontend/src/components/Footer.jsx
+  frontend/src/components/Sidebar.jsx
+  frontend/src/components/TropaForm.jsx
+  frontend/src/components/EditorCorreccionGenerica.jsx
+  frontend/src/index.css
+  frontend/src/pages/AuditoriaPage.jsx
+  frontend/src/pages/CorreccionesCargaPage.jsx
+  frontend/src/pages/Tropa.jsx
+  frontend/src/pages/TropasCargadas.jsx
+  frontend/src/pages/FaenaPage.jsx
+  frontend/src/pages/FaenasRealizadasPage.jsx
+  frontend/src/pages/FaenasADecomisar.jsx
+  frontend/src/pages/DecomisosCargadosPage.jsx
+
+
+============================================================
+TANDA 2
+============================================================
+QUÉ SE CAMBIÓ (solo estilo, sin cambiar funcionalidades)
+
+Vistas de administración (Plantas, Departamentos, Provincias, Localidades,
+Titulares, Productores, Afecciones, Veterinarios, Partes Decomisadas, Tipos
+Decomisada, Especies, Categorías por Especie, Usuarios, Mi Perfil, Pendientes
+de Eliminación)
+  - Emojis de títulos y botones reemplazados por íconos (Editar, Eliminar,
+    Agregar, Guardar, ordenar Recientes/Antiguos/A-Z/Z-A, cerrar, etc.).
+  - Los placeholders de búsqueda ya no llevan la lupa-emoji.
+  - Los mensajes "✅ ..." / "❌ ..." NO se tocaron en el código (la lógica los usa
+    para saber si es éxito o error): se ocultan solo al mostrarlos.
+
+utils/textoVisible.js (ARCHIVO NUEVO) + AppNotification.jsx + ConfirmDialog.jsx
+  - Quitan el emoji del comienzo del mensaje al mostrarlo.
+  - ConfirmDialog: ícono de advertencia en un círculo.
+
+Botones de acción (Tropas Cargadas, Faenas Realizadas, Faenas a Decomisar,
+Decomisos Cargados): mismo color por tipo de acción
+  - Ver / Resumen: azul suave · Modificar / Editar: ámbar suave
+  - Acción principal (Faenar, Decomisar): verde suave · Eliminar: rojo suave
+  (En Faenas Realizadas "Decomisar" pasó de rojo a verde; en Decomisos Cargados
+   "Editar" y "Ver resumen" pasaron de color sólido a suave.)
+
+Tablas: encabezados verdes sin MAYÚSCULAS (en todas las vistas con tabla verde).
+
+components/TableSkeleton.jsx (ARCHIVO NUEVO)
+  - Indicador de carga con forma de tabla (tarjetas en celular). Lo usan:
+    TropasCargadas, FaenaPage, FaenasRealizadasPage, FaenasADecomisar,
+    DecomisosCargadosPage.
+
+Inicio.jsx + IntroCard.jsx
+  - Misma imagen de portada y mismos textos. Se agregó el escudo y una etiqueta
+    "Ministerio de Producción · Gobierno de Corrientes", curva inferior, tarjetas
+    con íconos que suben sobre la portada y presentación en dos columnas.
+
+CÓMO REVERTIR LA TANDA 2 (PowerShell, desde la carpeta SIFADECO)
+
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes2\frontend\* .\frontend\
+  Remove-Item .\frontend\src\components\TableSkeleton.jsx
+  Remove-Item .\frontend\src\utils\textoVisible.js
+
+  (Si se restauran solo algunos archivos: TableSkeleton.jsx lo usan las 5 vistas
+   principales y textoVisible.js lo usan AppNotification y ConfirmDialog; no
+   borrarlos mientras esos archivos sigan en la versión nueva.)
+
+Archivos respaldados en "antes2":
+  pages: PlantaAdmin, DepartamentoAdmin, ProvinciaAdmin, ParteDecomisadaAdmin,
+         LocalidadAdmin, tipoParteDecomisadaAdmin, CategoriaEspecieAdmin,
+         EspecieAdmin, AfeccionesAdmin, veterinariosPage, TitularAdmin,
+         ProductorAdmin, AgregarUsuarioPage, PerfilPage,
+         TropasPendientesEliminacion, Inicio, TropasCargadas, FaenaPage,
+         FaenasRealizadasPage, FaenasADecomisar, DecomisosCargadosPage,
+         DecomisoPage, DecomisoResumenPage, AuditoriaPage
+  components: AppNotification, IntroCard, ConfirmDialog, DetalleFaenaForm,
+              EditorCorreccionGenerica
+
+
+============================================================
+TANDA 3
+============================================================
+QUÉ SE CAMBIÓ
+
+Layout.jsx
+  - Al cambiar de vista, la pantalla vuelve arriba (antes conservaba el
+    desplazamiento de la vista anterior, ej. de Plantas a Especies).
+
+Emojis que faltaban -> íconos / título común (PageTitle):
+  - Tropas Pendientes de Eliminación (⏳), Informe Mensual, Informe de Faena,
+    Informe de Decomisos, Informe de Tropa, Registrar Decomisos, Resumen de
+    Decomiso, detalle de faena, Detalle de Tropa (Editar/Cancelar, candados),
+    etiqueta "Pendiente" de Tropas Cargadas, título de Iniciar sesión.
+  - Estados "✅ Activo / ❌ Inactivo" y "Habilitada/Deshabilitada" ahora son
+    etiquetas de color con ícono (Partes, Tipos, Plantas, Veterinarios).
+  - Algunos mensajes que se muestran directo en pantalla (Plantas, Afecciones,
+    Mi Perfil, detalle de faena) ocultan el emoji al mostrarse; el texto
+    original no cambia.
+  - Texto "Volver a FaenaPage" -> "Volver a Faena".
+
+Botones de Acciones con el estilo de Tropas Cargadas
+(px-3 py-1.5, esquinas redondeadas, texto chico, fondo suave, ícono):
+  - Tropas a Faenar (Faenar), Faenas Realizadas (Ver, Modificar, Decomisar),
+    Faenas a Decomisar (Ver, Decomisar), Decomisos Cargados (Editar, Resumen;
+    antes "Ver resumen").
+  - Administración: Plantas, Departamentos, Provincias, Localidades, Titulares,
+    Productores, Afecciones, Veterinarios, Partes, Tipos, Especies, Categorías,
+    Usuarios y Pendientes de Eliminación (Editar ámbar, Eliminar/Deshabilitar
+    rojo, Habilitar/Reactivar verde; en Pendientes: Auditoría azul,
+    Confirmar rojo, Rechazar gris).
+  - Los botones de confirmar dentro de ventanas modales quedaron sólidos (es lo
+    esperado para la acción final).
+
+CÓMO REVERTIR LA TANDA 3 (PowerShell, desde la carpeta SIFADECO)
+
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes3\frontend\* .\frontend\
+
+  (Para deshacer todo: restaurar antes3, luego antes2, luego antes, y borrar los
+   archivos nuevos indicados en cada tanda.)
+
+Archivos respaldados en "antes3":
+  pages: PlantaAdmin, DepartamentoAdmin, ProvinciaAdmin, ParteDecomisadaAdmin,
+         LocalidadAdmin, tipoParteDecomisadaAdmin, CategoriaEspecieAdmin,
+         EspecieAdmin, AfeccionesAdmin, veterinariosPage, TitularAdmin,
+         ProductorAdmin, AgregarUsuarioPage, PerfilPage,
+         TropasPendientesEliminacion, TropasCargadas, FaenaPage,
+         FaenasRealizadasPage, FaenasADecomisar, DecomisosCargadosPage,
+         DecomisoPage, DecomisoResumenPage, DetalleFaenaPage, DetalleTropa,
+         InformesPage, InformeFaenaPage, InformeDecomisosPage, InformeTropa,
+         InformeTropaPage
+  components: Layout, DetalleFaenaForm, LoginModal
+
+
+============================================================
+TANDA 4
+============================================================
+QUÉ SE CAMBIÓ
+
+Sidebar.jsx
+  - "Veterinarios" oculto del menú de Admin (la página sigue existiendo).
+    Para volver a mostrarlo: en Sidebar.jsx quitar "oculto: true" de esa línea.
+
+AuditoriaPage.jsx
+  - 10 registros por página (antes 50) y paginación con números.
+  - Textos más claros: Acción (Alta / Modificación / Baja), Módulo (ej. "Tropas
+    #123"), Estado (Correcto / Rechazado / Error del servidor), rol del usuario.
+  - Clic en un registro: resumen con fecha, usuario y rol, operación, IP y
+    navegador, y los datos enviados en forma de tabla campo / valor.
+  - En celular la lista se muestra como tarjetas.
+  - Filtros y consulta al servidor sin cambios.
+
+CÓMO REVERTIR LA TANDA 4 (PowerShell, desde la carpeta SIFADECO)
+
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes4\frontend\* .\frontend\
+
+Archivos respaldados en "antes4": components/Sidebar.jsx, pages/AuditoriaPage.jsx
+
+
+============================================================
+TANDA 5 (rendimiento + Detalle de Tropa)
+============================================================
+QUÉ SE CAMBIÓ
+
+Tropas a Faenar (lentitud con admin)
+  - Causa: la vista pedía la lista de tropas y después el detalle de CADA tropa
+    por separado (/tropas/:id/detalle-agrupado), en tandas de 10 con pausas.
+    Con admin (todas las plantas, ~1870 tropas) eran ~1870 peticiones.
+  - Ahora: endpoint nuevo GET /api/tropas/a-faenar (backend) que calcula en UNA
+    consulta la especie y el total a faenar de cada tropa (mismo cálculo que
+    antes: cargados - faenados por especie/categoría, nunca menor a 0) y
+    devuelve solo las tropas con animales pendientes. Admin/superadmin ven todas
+    las plantas; el resto solo la suya (lo decide el servidor por el rol).
+  - Archivos: backend/src/controllers/tropa.controller.js (getAFaenar),
+    backend/src/routes/tropa.routes.js, frontend/src/pages/FaenaPage.jsx.
+  - IMPORTANTE: requiere desplegar backend y frontend juntos.
+
+Detalle de Tropa (modo lectura)
+  - Los 9 datos en una sola grilla de 3 columnas: Nº Tropa, Fecha Ingreso,
+    DTE/DTU / Guía Policial, Planta, Titular / Productor, Departamento,
+    Localidad (con "—" si no tiene).
+
+CÓMO REVERTIR LA TANDA 5 (PowerShell, desde la carpeta SIFADECO)
+
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes5\* .\
+
+Archivos respaldados en "antes5":
+  frontend/src/pages/FaenaPage.jsx, frontend/src/pages/DetalleTropa.jsx,
+  backend/src/controllers/tropa.controller.js, backend/src/routes/tropa.routes.js
+
+
+============================================================
+TANDA 6 (datos completos en Informe Mensual + seguridad de tropas)
+============================================================
+QUÉ SE CAMBIÓ Y POR QUÉ
+
+1) Informe Mensual (frontend/src/pages/InformesPage.jsx)
+   - PROBLEMA: pedía las últimas 1000 faenas y los últimos 500 decomisos de TODO el
+     sistema y después filtraba el mes en el navegador. Con 1926 faenas en producción,
+     los meses anteriores (o plantas con poca actividad) podían salir incompletos.
+   - AHORA: pide al servidor solo el mes elegido (con 1 día de margen a cada lado por
+     zona horaria), sin límite de filas, y por planta si el admin eligió una. El filtro
+     exacto de mes/planta en el navegador se mantiene igual que antes.
+   - Las 3 consultas se hacen en paralelo.
+
+   Backend (filtros NUEVOS y OPCIONALES; sin ellos todo responde igual que antes):
+   - backend/src/controllers/faena.controller.js -> obtenerDetallesFaenaConCategoria
+     (GET /api/faena/detalles-categorias): acepta ?desde, ?hasta, ?id_planta.
+     Además, un usuario no admin solo recibe datos de su planta.
+   - backend/src/controllers/decomisos.controller.js -> listarDecomisos
+     (GET /api/decomisos): acepta ?faena_desde y ?faena_hasta (fecha de la FAENA).
+
+2) Seguridad de rutas de tropas (backend/src/routes/tropa.routes.js)
+   - PROBLEMA: GET/POST/PUT de /api/tropas (y sus auxiliares) no exigían sesión:
+     cualquiera con la dirección del servidor podía leer las tropas de toda la provincia.
+   - AHORA: todas exigen sesión iniciada (verificarToken). El frontend ya enviaba el
+     token en todas las peticiones, así que la app no cambia.
+
+3) Tropas Cargadas filtrada en el servidor (tropa.controller.js -> getAll)
+   - PROBLEMA: un usuario de planta descargaba las ~1870 tropas de todas las plantas y
+     el navegador ocultaba las ajenas.
+   - AHORA: admin/superadmin reciben todas; el resto solo las de su planta (función
+     común plantaDeSesion, también usada por /api/tropas/a-faenar).
+   - Diferencia: un usuario NO admin SIN planta asignada antes veía todas las tropas;
+     ahora no ve ninguna (es lo correcto).
+
+4) Ingreso de Tropa (frontend/src/pages/Tropa.jsx)
+   - Se quitó la descarga de todas las tropas al abrir la pantalla: no se usaba.
+
+DESPLIEGUE
+   - Los cambios del backend son compatibles con el frontend anterior (solo agregan
+     filtros opcionales y exigen el token que el frontend ya envía). Se puede desplegar
+     primero el backend y después el frontend.
+
+CÓMO VERIFICAR DESPUÉS DE DESPLEGAR
+   - Informe Mensual de un mes viejo (ej. el primero con datos): debe mostrar faenados
+     por día y decomisos; comparar algún día contra Faenas Realizadas filtrando esa fecha.
+   - Iniciar sesión con un usuario de planta: Tropas Cargadas y Tropas a Faenar solo
+     muestran su planta. Con admin: todas.
+   - Abrir en el navegador (sin sesión) https://<servidor>/api/tropas -> debe responder
+     401 (no autorizado).
+
+CÓMO REVERTIR LA TANDA 6 (PowerShell, desde la carpeta SIFADECO)
+
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes6\* .\
+
+Archivos respaldados en "antes6":
+  frontend/src/pages/InformesPage.jsx, TropasCargadas.jsx, Tropa.jsx
+  backend/src/controllers/tropa.controller.js, faena.controller.js, decomisos.controller.js
+  backend/src/routes/tropa.routes.js, faena.routes.js, decomisos.routes.js
+  (TropasCargadas.jsx, faena.routes.js y decomisos.routes.js se respaldaron por
+   precaución; no se modificaron en esta tanda.)
+
+PENDIENTES DETECTADOS (no cambiados todavía)
+   - GET /api/decomisos devuelve como máximo 500 filas si no se indica "limit".
+     Afecta a Decomisos Cargados (los decomisos más viejos no aparecen) y al modal de
+     resumen de tropa en el detalle de decomiso. También al Informe de Decomisos si el
+     rango tiene más de 500 filas.
+   - Informe de Faena: la tabla muestra hasta 1000 faenas (los totales están bien).
+   - Faenas a Decomisar: solo las 100 más recientes.
+
+
+============================================================
+TANDA 7 (Informe Mensual vacío con faenas sin decomisos)
+============================================================
+PROBLEMA (ya existía antes de la tanda 6)
+  El Informe Mensual decidía si había datos mirando SOLO los decomisos. Un mes con
+  faenas pero sin ningún decomiso mostraba "No hay datos registrados para este
+  período" y ocultaba también la tabla de faenas diarias y la de especies/categorías.
+
+CAMBIO (frontend/src/pages/InformesPage.jsx)
+  - El informe se muestra si en el mes hubo faenas O decomisos.
+  - Si no hubo decomisos, la tabla "Causales de decomisos" muestra la fila
+    "Sin decomisos registrados en el período" (totales en 0).
+
+CÓMO REVERTIR LA TANDA 7
+  Copy-Item -Force .\respaldo_mejoras_visuales\antes7\frontend\src\pages\InformesPage.jsx .\frontend\src\pages\InformesPage.jsx
+
+
+============================================================
+TANDA 8 (esquinas de las ventanas de resumen)
+============================================================
+PROBLEMA
+  En las ventanas de resumen (Resumen de tropa en Tropas Cargadas y Tropas a Faenar,
+  detalle de Auditoría, resumen de tropa en el detalle de decomiso) el scroll lo hacía
+  un contenedor recto de ancho completo: cuando el contenido era más alto que la
+  pantalla, el borde de abajo quedaba cortado en línea recta.
+
+CAMBIO (frontend/src/components/ModalAccessible.jsx)
+  - El scroll lo hace el propio recuadro blanco, así el recorte respeta las esquinas
+    redondeadas. Mismo alto máximo que antes (90% de la pantalla).
+
+CÓMO REVERTIR LA TANDA 8
+  Copy-Item -Force .\respaldo_mejoras_visuales\antes8\frontend\src\components\ModalAccessible.jsx .\frontend\src\components\ModalAccessible.jsx
+
+
+============================================================
+TANDA 9 (pantalla después de registrar una faena)
+============================================================
+ANTES
+  Mostraba "Faena registrada correctamente" dos veces (aviso flotante + recuadro),
+  la fecha en formato 2026-12-17, todas las categorías y un solo botón "Volver a
+  Faena" que recargaba toda la aplicación.
+
+AHORA (frontend/src/pages/DetalleFaenaPage.jsx)
+  - Confirmación: "Faena #N registrada", tropa, DTE/DTU, fecha dd/mm/aaaa y hora.
+  - Tabla con las categorías faenadas (solo las que tienen animales) y total.
+  - Estado de la tropa: "le quedan X animales por faenar" o "quedó faenada por
+    completo" (calculado con el remanente que ya se había cargado; sin consultas extra).
+  - Próximos pasos:
+      Registrar decomisos de esta faena  -> /decomisos/nuevo/<id_faena>
+      Seguir faenando esta tropa          (solo si le quedan animales; recarga el
+                                           formulario con los remanentes actualizados)
+      Volver a Tropas a Faenar            -> /faena (sin recargar la aplicación)
+      Ver en Faenas Realizadas            -> /faena/faenas-realizadas
+  - Sin el aviso flotante duplicado.
+  - El registro de la faena (lo que se envía al servidor) no cambió.
+
+CÓMO REVERTIR LA TANDA 9
+  Copy-Item -Force .\respaldo_mejoras_visuales\antes9\frontend\src\pages\DetalleFaenaPage.jsx .\frontend\src\pages\DetalleFaenaPage.jsx
+
+
+============================================================
+TANDA 10 (próximos pasos en Resumen de Decomiso y Detalle de Tropa)
+============================================================
+RESUMEN DE DECOMISO (frontend/src/pages/DecomisoResumenPage.jsx)
+  - Al llegar recién registrado (desde Registrar Decomisos) aparece arriba la
+    confirmación "Decomiso #N registrado" (tropa, faena, unidades) con:
+      Otro decomiso de esta faena -> /decomisos/nuevo/<id_faena>
+      Ir a Faenas a Decomisar     -> /decomisos
+      Ver Decomisos Cargados      -> /decomisos/cargados
+    Si se entra desde Decomisos Cargados (botón Resumen) NO aparece la confirmación.
+  - Tabla con fila de totales (cantidad, peso, animales afectados); en celular,
+    un recuadro con los totales.
+  - Botones de abajo con el estilo del sistema: "Otro decomiso de esta faena"
+    (solo si no viene recién registrado), "Ver resumen completo de la tropa" y
+    "Volver a Decomisos Cargados".
+  - DecomisoPage.jsx: al guardar navega al resumen indicando que es un registro nuevo.
+  - Backend (decomisos.controller.js -> obtenerResumenDecomiso): devuelve además
+    id_faena e id_tropa (columnas agregadas; no cambia nada de lo anterior).
+
+DETALLE DE TROPA (frontend/src/pages/DetalleTropa.jsx)
+  - Después de guardar animales aparece, arriba de "Animales cargados", un panel:
+    "Se cargaron N animales · La tropa tiene ahora X en total" con:
+      Faenar esta tropa    -> /faena/nueva/<id_tropa>
+      Ver Tropas Cargadas  -> /tropas-cargadas
+      Ingresar otra tropa  -> /tropa
+    Se cierra con la X. El guardado de animales no cambió.
+
+CÓMO REVERTIR LA TANDA 10 (PowerShell, desde la carpeta SIFADECO)
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes10\* .\
+
+==========================================================================
+TANDA 11 - Un solo decomiso por faena + tope de animales afectados (17/12/2026)
+==========================================================================
+Problema: el boton "Otro decomiso de esta faena" (tanda 10) creaba un SEGUNDO
+decomiso para una faena que ya estaba decomisada, y al registrar no se validaba
+que los animales afectados no superaran los faenados.
+
+Cambios:
+- backend/src/controllers/decomisos.controller.js (registrarDecomiso)
+  * Todo en una transaccion (antes, si fallaba un detalle quedaba el decomiso a medias).
+  * Bloquea la faena (FOR UPDATE) y si ya tiene decomiso responde 409 con id_decomiso.
+  * Valida suma de animales_afectados <= faenados de la especie (mismo criterio que la edicion).
+- backend/src/controllers/faena.controller.js (obtenerDatosParaDecomiso)
+  * Devuelve la columna nueva id_decomiso_existente (compatible: solo agrega una columna).
+- frontend/src/pages/DecomisoPage.jsx
+  * Si la faena ya tiene decomiso, en lugar del formulario muestra un aviso con
+    "Agregar partes a ese decomiso", "Ver el decomiso" e "Ir a Faenas a Decomisar".
+  * Valida en pantalla la suma de animales afectados contra los faenados.
+  * Si el backend responde 409, muestra el mismo aviso.
+- frontend/src/pages/DecomisoResumenPage.jsx
+  * "Otro decomiso de esta faena" se reemplazo por "Agregar partes a este decomiso"
+    (solo si el decomiso tiene 7 dias o menos), que abre el editor existente.
+- frontend/src/pages/DecomisosCargadosPage.jsx
+  * Si llega con state { editarDecomiso: id }, abre el modal de edicion de ese decomiso.
+
+Respaldo: respaldo_mejoras_visuales\antes11 (incluye los 2 controllers del backend)
+Revertir (PowerShell, desde la raiz del repo):
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes11\* .\
+
+==========================================================================
+TANDA 12 - Cierre de sesion inesperado / sistema "a medias" sin sesion (17/12/2026)
+==========================================================================
+Problemas encontrados:
+- El backend guarda las sesiones en memoria: al reiniciarse (deploy, caida, reinicio
+  del servidor) todos los usuarios conectados eran expulsados "por inactividad".
+- Navegador y servidor median la inactividad distinto: escribir en un formulario
+  largo sin consultar al servidor podia vencer la sesion del servidor.
+- Despues de ingresar (sin recargar), el control de inactividad del navegador no arrancaba.
+- Sesion cerrada en una pestana: las otras seguian mostrando el sistema, con
+  desplegables vacios y guardados fallando ("Token no proporcionado" no se manejaba).
+- 403 "Token invalido o expirado" no cerraba la sesion en pantalla.
+- La cache de 5 minutos seguia mostrando datos sin sesion.
+
+Cambios:
+- backend/src/middleware/sessionManager.js: estadoSesion() activa/vencida/desconocida;
+  las vencidas se conservan (31 dias) para seguir rechazandolas.
+- backend/src/middleware/auth.js: sesion "desconocida" (servidor reiniciado) con token
+  valido se re-registra en vez de expulsar; la vencida se rechaza y ya no se borra.
+- backend/src/routes/auth.routes.js: GET /api/auth/keepalive (con verificarToken).
+- frontend/src/utils/auth.js: clearAuthStorage vacia tambien la cache;
+  nueva cerrarSesionYVolver(motivo) (recarga completa a /inicio con aviso).
+- frontend/src/services/api.js: cualquier rechazo de sesion (401 inactividad / token no
+  proporcionado / no autenticado, 403 token invalido) cierra la sesion y vuelve al inicio
+  con aviso. Opcion { sinCache: true } para GET.
+- frontend/src/App.jsx: control de inactividad activo siempre (tambien tras login sin
+  recargar), keepalive cada 5 min solo si hubo actividad, cierre en todas las pestanas,
+  aviso "Tu sesion se cerro..." al volver al inicio.
+
+Respaldo: respaldo_mejoras_visuales\antes12
+Revertir (PowerShell, desde la raiz del repo):
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes12\* .\
+
+==========================================================================
+TANDA 13 - Orden alfabetico en desplegables de Departamento, Productor y Titular (17/12/2026)
+==========================================================================
+- frontend/src/components/TropaForm.jsx (Ingreso de tropa): Departamento y Titular de
+  Faena ordenados alfabeticamente (Productor ya lo estaba; ahora ignora acentos/mayusculas).
+- frontend/src/pages/DetalleTropa.jsx (Modificar tropa): Departamento, Productor y
+  Titular de Faena ordenados alfabeticamente (helper ordenarOpciones).
+Solo cambia el orden de las opciones; nada de datos ni del backend.
+
+Respaldo: respaldo_mejoras_visuales\antes13
+Revertir (PowerShell, desde la raiz del repo):
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes13\* .\
+
+==========================================================================
+TANDA 14 - Orden alfabetico del filtro Localidad en Informe de Faena y de Decomisos (17/12/2026)
+==========================================================================
+- frontend/src/pages/InformeFaenaPage.jsx y InformeDecomisosPage.jsx: las opciones del
+  filtro Localidad ("Localidad (Departamento, Provincia)") se ordenan alfabeticamente;
+  "Todas" queda primero. Solo cambia el orden; nada de datos ni backend.
+
+Respaldo: respaldo_mejoras_visuales\antes14
+Revertir (PowerShell, desde la raiz del repo):
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes14\* .\
+
+==========================================================================
+TANDA 15 - Orden alfabetico del resto de filtros en Informe de Faena y de Decomisos (17/12/2026)
+==========================================================================
+- InformeFaenaPage.jsx: Especie, Provincia y Planta (admin) ordenados alfabeticamente.
+- InformeDecomisosPage.jsx: Afeccion, Destino y Planta (admin) ordenados alfabeticamente.
+  Helper ordenAlfabetico al inicio de cada archivo. "Todas/Todos" queda primero.
+  Solo cambia el orden; nada de datos ni backend.
+
+Respaldo: respaldo_mejoras_visuales\antes15
+Revertir (PowerShell, desde la raiz del repo):
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes15\* .\
+
+==========================================================================
+TANDA 16 - Filtro de Planta para Admin (1) y Superadmin (4) en 5 listados (17/12/2026)
+==========================================================================
+- NUEVO frontend/src/components/FiltroPlanta.jsx: selector "Planta" (Todas las plantas +
+  plantas en orden alfabetico). Solo se muestra si el usuario es rol 1 o 4.
+- TropasCargadas.jsx: usa la logica que ya existia (selectedPlanta), faltaba el selector. Filtra en pantalla.
+- FaenaPage.jsx (Tropas a Faenar): filtra en pantalla por id_planta (el servidor ya manda todas a admin).
+- FaenasRealizadasPage.jsx: lo aplica el servidor (param id_planta que ya existia). "Limpiar filtros" lo resetea.
+- FaenasADecomisar.jsx: lo aplica el servidor (param id_planta nuevo).
+- DecomisosCargadosPage.jsx: lo aplica el servidor (param id_planta que ya existia). "Limpiar" lo resetea.
+- backend/src/controllers/faena.controller.js (obtenerFaenasSinDecomiso): acepta ?id_planta=
+  (compatible; un usuario comun sigue limitado a su planta).
+Los 3 ultimos se piden al servidor porque esos listados vienen con tope de filas (100/500).
+
+Fin de linea: se corrigieron archivos de tandas 12 y 15 que habian quedado en LF o mezclados
+(sessionManager.js, utils/auth.js, InformeFaenaPage.jsx, InformeDecomisosPage.jsx) -> CRLF como el original.
+
+Respaldo: respaldo_mejoras_visuales\antes16
+Revertir (PowerShell, desde la raiz del repo):
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes16\* .\
+  Remove-Item .\frontend\src\components\FiltroPlanta.jsx
+
+==========================================================================
+TANDA 17 - Nuevo diseño de los avisos flotantes (AppNotification) (18/12/2026)
+==========================================================================
+- frontend/src/components/AppNotification.jsx (lo usan 26 pantallas): tarjeta blanca con
+  barra de color a la izquierda, icono en circulo (check / X / advertencia / info),
+  titulo + mensaje, boton X para cerrar. Aparece debajo del encabezado, centrado arriba
+  (ajuste 18/12: se paso de la derecha al centro), con animacion de entrada y salida (framer-motion; respeta
+  "reducir movimiento"). Misma API: show, message, type, onClose, successTitle, errorTitle.
+  Soporta ademas type 'warning' e 'info'. "Atencion" se muestra con tilde.
+  No cambia cuando aparecen ni cuanto duran (eso lo maneja cada pantalla).
+
+Respaldo: respaldo_mejoras_visuales\antes17
+Revertir (PowerShell, desde la raiz del repo):
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes17\* .\
+
+==========================================================================
+TANDA 18 - Modo oscuro (18/12/2026)
+==========================================================================
+- Boton "Modo oscuro / Modo claro" (con interruptor) en el menu de perfil, entre
+  "Ver perfil" y "Cerrar sesion" (frontend/src/components/Header.jsx).
+- NUEVO frontend/src/utils/tema.js: guarda la eleccion en el navegador (localStorage "tema")
+  y pone/quita la clase "modo-oscuro" en <html>.
+- frontend/src/main.jsx: importa styles/modo-oscuro.css y aplica el tema guardado antes
+  del primer render.
+- NUEVO frontend/src/styles/modo-oscuro.css: redefine los colores claros de Tailwind
+  (bg-white, text-gray-700, border-gray-200, bg-green-50, etc.) con equivalentes oscuros
+  cuando esta activo; ademas desplegables (react-select), graficos (recharts), campos de
+  fecha y barras de desplazamiento. Solo @media screen: la impresion no cambia.
+  No se modifico ninguna pantalla ni funcionalidad.
+- Se mantienen: encabezado y menu lateral verdes, footer gris oscuro, portada de Inicio.
+- Si un color claro nuevo no se ve bien en oscuro: regenerar con
+  respaldo_mejoras_visuales\herramientas\gen-oscuro.js (lee extras-oscuro.css de su carpeta):
+    node respaldo_mejoras_visuales/herramientas/gen-oscuro.js frontend/src frontend/src/styles/modo-oscuro.css
+
+Respaldo: respaldo_mejoras_visuales\antes18 (Header.jsx, main.jsx)
+Revertir (PowerShell, desde la raiz del repo):
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes18\frontend\* .\frontend\
+  Remove-Item .\frontend\src\styles\modo-oscuro.css, .\frontend\src\utils\tema.js
+
+==========================================================================
+TANDA 19 - Modo oscuro: marco azul oscuro y fondo gris (18/12/2026)
+==========================================================================
+Solo afecta al modo oscuro; el modo claro queda igual.
+- Header.jsx, Sidebar.jsx, Footer.jsx: se agrego la clase marcadora "barra-sistema"
+  al encabezado (y su menu de celular), al menu lateral (escritorio y celular) y al pie.
+- styles/modo-oscuro.css (regenerado):
+  * Marco (barra-sistema): azul oscuro #0f172a; linea verde bajo el encabezado;
+    opcion activa del menu/encabezado en verde suave (antes pastilla blanca).
+  * Fondo de las paginas: gris oscuro #262626 -> #1f1f1f (como el pie anterior).
+  * La onda inferior de la portada de Inicio toma el mismo gris.
+- herramientas/gen-oscuro.js y extras-oscuro.css actualizados con estos colores.
+
+Respaldo: respaldo_mejoras_visuales\antes19 (Header, Sidebar, Footer, modo-oscuro.css)
+Revertir solo esta tanda (PowerShell, desde la raiz del repo):
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes19\* .\
+
+==========================================================================
+TANDA 20 - Modo oscuro: contenido en grises, azul solo en el marco (18/12/2026)
+==========================================================================
+Solo afecta al modo oscuro.
+- styles/modo-oscuro.css (regenerado): tarjetas/contenedores #313131, campos #242424,
+  fondo de paginas #262626 -> #212121, bordes #3d3d3d-#575757, textos en grises neutros;
+  desplegables, graficos y barras de desplazamiento tambien en gris.
+  El azul oscuro #0f172a queda SOLO en encabezado, menu lateral y pie (barra-sistema).
+- herramientas/gen-oscuro.js y extras-oscuro.css actualizados.
+
+Respaldo: respaldo_mejoras_visuales\antes20 (modo-oscuro.css de la tanda 19)
+Revertir solo esta tanda (PowerShell, desde la raiz del repo):
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes20\* .\
+
+==========================================================================
+TANDA 21 - Modo oscuro: marco en gris muy oscuro (18/12/2026)
+==========================================================================
+- styles/modo-oscuro.css (regenerado): encabezado, menu lateral y pie (barra-sistema)
+  pasan del azul #0f172a a gris muy oscuro #171717; borde del menu lateral #2e2e2e.
+  Se mantienen las lineas verdes del encabezado y del pie. Ya no queda azul en el modo oscuro.
+- herramientas/extras-oscuro.css actualizado.
+
+Respaldo: respaldo_mejoras_visuales\antes21 (modo-oscuro.css de la tanda 20)
+Revertir solo esta tanda (PowerShell, desde la raiz del repo):
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes21\* .\
+
+==========================================================================
+TANDA 22 - Detalles: iconos fecha/hora, filas vencidas, filtros admin (18/12/2026)
+==========================================================================
+- styles/modo-oscuro.css (solo modo oscuro):
+  * Iconos de calendario/reloj de los campos de fecha y hora: claros y visibles
+    (antes se invertian dos veces y quedaban gris oscuro).
+  * Filas de tropas con mas de 2 dias (Tropas a Faenar): rojo oscuro #7f1d1d
+    (hover #991b1b, borde #b91c1c) en lugar de rojo claro.
+- FaenasADecomisar.jsx: el filtro Planta pasa a la misma linea que
+  Actual / Anterior / Siguiente / Todas y Filas (antes ocupaba una fila propia).
+  Para usuarios comunes (sin Planta) la fila queda igual.
+- DecomisosCargadosPage.jsx: para Admin/Superadmin, Desde/Hasta van en una linea
+  propia arriba (con el filtro Planta se aplastaban a ancho cero). Usuarios comunes: igual que antes.
+- herramientas/extras-oscuro.css actualizado.
+
+Respaldo: respaldo_mejoras_visuales\antes22 (las 2 paginas + modo-oscuro.css)
+Revertir (PowerShell, desde la raiz del repo):
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes22\* .\
+
+==========================================================================
+TANDA 23 - Decomisos Cargados: todos los filtros en una linea (18/12/2026)
+==========================================================================
+- DecomisosCargadosPage.jsx:
+  * En pantallas anchas (>=1280px) Desde, Hasta, Buscar, Planta, Ordenar por, Direccion
+    y Limpiar quedan en una sola linea (reemplaza el ajuste de la tanda 22).
+    En pantallas mas angostas / celular se acomodan en filas como antes.
+  * Boton Limpiar: en pantallas anchas es un icono X (con leyenda "Limpiar filtros").
+  * Ordenar por: la opcion "Fecha decomiso" se muestra como "Fecha".
+  * Desplegables de esta pantalla: relleno interno 8px y texto centrado verticalmente
+    (antes quedaba corrido hacia arriba). Afecta tambien a los del modal de edicion (solo estetica).
+
+Respaldo: respaldo_mejoras_visuales\antes23 (estado de la tanda 22)
+Revertir (PowerShell, desde la raiz del repo):
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes23\* .\
+
+==========================================================================
+TANDA 24 - Detalle de Tropa: recuadro "Detalle agregado" redondeado (18/12/2026)
+==========================================================================
+- DetalleTropa.jsx: la tabla de "Detalle agregado" tenia rounded-xl en el <table>, que no se
+  ve (las tablas tienen bordes colapsados). El borde redondeado, el fondo y una sombra suave
+  pasan al contenedor (div) de la tabla. Solo estetica.
+
+Respaldo: respaldo_mejoras_visuales\antes24
+Revertir (PowerShell, desde la raiz del repo):
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes24\* .\
+
+==========================================================================
+TANDA 25 - Detalle de Tropa: botones con el estilo del sistema (18/12/2026)
+==========================================================================
+- DetalleTropa.jsx (solo clases de estilo; misma funcionalidad):
+  * Acciones de fila (rounded-md, colores suaves): Editar ambar claro, Eliminar rojo claro,
+    Guardar verde, Cancelar gris (antes amarillo/rojo fuertes con esquinas rectas).
+  * Botones principales (rounded-lg, font-semibold): Agregar al detalle / Guardar detalle
+    agregado / Guardar en modales -> verde; Limpiar / Cancelar / Volver a ingresar tropa -> gris
+    claro (antes con solo borde o azul fuerte); Eliminar del modal de confirmacion -> rojo.
+  * Boton Editar/Cancelar del encabezado: Editar ambar claro, Cancelar gris (antes azul/gris fuerte).
+- styles/modo-oscuro.css: color de borde por defecto (clase "border" sin color) en gris oscuro
+  con prioridad minima; antes en oscuro esos bordes quedaban gris claro.
+- herramientas/extras-oscuro.css actualizado.
+
+Respaldo: respaldo_mejoras_visuales\antes25 (DetalleTropa.jsx de la tanda 24)
+  modo-oscuro.css no tiene copia previa en antes25: para quitar solo la regla de borde,
+  borrar el bloque "Color de borde por defecto" de herramientas\extras-oscuro.css y regenerar.
+Revertir (PowerShell, desde la raiz del repo):
+  Copy-Item -Recurse -Force .\respaldo_mejoras_visuales\antes25\* .\

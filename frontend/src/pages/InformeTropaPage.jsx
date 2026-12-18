@@ -1,6 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { HiArrowLeft } from 'react-icons/hi2';
+import { HiOutlineChartBar, HiOutlineQueueList } from 'react-icons/hi2';
 
 export default function InformeTropaPage() {
   const navigate = useNavigate();
@@ -17,14 +18,14 @@ export default function InformeTropaPage() {
             <HiArrowLeft size={24} />
           </button>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-800">
-            📊 Informe de Tropa
+            <HiOutlineChartBar className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />Informe de Tropa
           </h1>
         </div>
 
         {/* Content Card */}
         <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-6 sm:p-10">
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="text-6xl mb-4">🐄</div>
+            <div className="text-6xl mb-4 text-green-700"><HiOutlineQueueList aria-hidden="true" /></div>
             <h2 className="text-2xl font-bold text-gray-800 mb-2">
               Informe de Tropa
             </h2>

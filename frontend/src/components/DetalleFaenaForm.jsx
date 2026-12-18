@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { HiArrowLeft, HiOutlineCheckCircle } from 'react-icons/hi2';
+import { sinEmojiInicial } from '../utils/textoVisible';
 
 const DetalleFaenaForm = ({ modo = 'crear', faena = {}, onSubmit }) => {
   const [fecha, setFecha] = useState('');
@@ -109,7 +111,7 @@ const DetalleFaenaForm = ({ modo = 'crear', faena = {}, onSubmit }) => {
       {resumenFaena ? (
         <div className="w-full max-w-3xl mx-auto space-y-6 bg-green-50 border border-green-200 rounded-xl p-6">
           <h2 className="text-xl font-bold text-green-800">
-            ✅ Faena registrada correctamente
+            <HiOutlineCheckCircle className="inline-block align-[-4px] mr-2" aria-hidden="true" />Faena registrada correctamente
           </h2>
           <p>
             <strong>Tropa:</strong> {resumenFaena.n_tropa}
@@ -135,7 +137,7 @@ const DetalleFaenaForm = ({ modo = 'crear', faena = {}, onSubmit }) => {
             onClick={() => navigate('/faena')}
             className="mt-6 px-6 py-3 rounded-lg bg-green-700 text-white font-semibold hover:bg-green-800 focus:outline-none focus:ring-2 focus:ring-green-600 transition"
           >
-            🔙 Volver a FaenaPage
+            <HiArrowLeft className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Volver a Faena
           </button>
         </div>
       ) : (
@@ -181,7 +183,7 @@ const DetalleFaenaForm = ({ modo = 'crear', faena = {}, onSubmit }) => {
               <>
                 <div className="hidden md:block overflow-x-auto rounded-xl ring-1 ring-slate-200">
                   <table className="min-w-[700px] w-full text-sm text-left text-slate-700">
-                    <thead className="bg-green-700 text-white text-xs uppercase tracking-wider">
+                    <thead className="bg-green-700 text-white text-[13px] font-semibold">
                       <tr>
                         <th className="px-4 py-3">Categoría</th>
                         <th className="px-4 py-3 text-right">Remanente</th>
@@ -297,7 +299,7 @@ const DetalleFaenaForm = ({ modo = 'crear', faena = {}, onSubmit }) => {
 
           {feedback && (
             <div className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-2">
-              {feedback}
+              {sinEmojiInicial(feedback)}
             </div>
           )}
 

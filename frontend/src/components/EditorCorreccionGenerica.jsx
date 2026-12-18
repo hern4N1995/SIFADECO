@@ -108,7 +108,7 @@ export default function EditorCorreccionGenerica({ clave }) {
   const renderCampo = (c) => {
     const valor = form[c.campo] ?? '';
     const cambiar = (v) => setForm({ ...form, [c.campo]: v });
-    const clases = 'mt-1 rounded-lg border border-gray-300 px-3 py-2 w-full';
+    const clases = 'w-full border-2 border-gray-200 rounded-lg px-4 py-3 text-sm bg-gray-50 transition-all duration-200 focus:border-green-500 focus:ring-4 focus:ring-green-100 focus:outline-none hover:border-green-300';
 
     if (c.tipo === 'fk') {
       const opciones = registro.opciones[c.campo] || [];
@@ -149,7 +149,7 @@ export default function EditorCorreccionGenerica({ clave }) {
   };
 
   return (
-    <div>
+    <div className="space-y-6">
       <AppNotification
         show={Boolean(mensaje)}
         message={mensaje?.texto}
@@ -157,33 +157,33 @@ export default function EditorCorreccionGenerica({ clave }) {
         onClose={() => setMensaje(null)}
       />
 
-      <form onSubmit={buscar} className="bg-white rounded-2xl shadow border border-gray-100 p-4 flex gap-3 mb-6">
+      <form onSubmit={buscar} className="bg-white rounded-xl shadow-xl border border-gray-100 p-4 sm:p-6 flex flex-col sm:flex-row gap-3">
         <input
           type="text"
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
           placeholder="Buscar por nombre, número, CUIT, matrícula o ID"
-          className="flex-1 rounded-lg border border-gray-300 px-3 py-2"
+          className="flex-1 w-full border-2 border-gray-200 rounded-lg px-4 py-3 text-sm bg-gray-50 transition-all duration-200 focus:border-green-500 focus:ring-4 focus:ring-green-100 focus:outline-none hover:border-green-300"
         />
         <button
           type="submit"
           disabled={buscando}
-          className="rounded-lg bg-primary text-white px-5 py-2 font-semibold hover:opacity-90 disabled:opacity-50"
+          className="px-6 py-3 rounded-lg font-semibold transition shadow bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
         >
           {buscando ? 'Buscando...' : 'Buscar'}
         </button>
       </form>
 
       {resultados.length > 0 && (
-        <div className="bg-white rounded-2xl shadow border border-gray-100 overflow-x-auto mb-6">
+        <div className="bg-white rounded-xl shadow-xl border border-gray-100 overflow-x-auto">
           <table className="min-w-full text-sm">
-            <tbody>
+            <tbody className="divide-y divide-gray-200">
               {resultados.map((r) => (
-                <tr key={r.id} className="border-t border-gray-100 first:border-t-0">
-                  <td className="px-4 py-2 text-gray-500 w-24">#{r.id}</td>
-                  <td className="px-4 py-2">{r.etiqueta}</td>
-                  <td className="px-4 py-2 text-right">
-                    <button type="button" onClick={() => abrir(r.id)} className="text-blue-600 hover:underline">
+                <tr key={r.id} className="hover:bg-green-50 transition-colors">
+                  <td className="px-4 py-3 text-gray-500 w-24">#{r.id}</td>
+                  <td className="px-4 py-3 font-medium text-gray-800">{r.etiqueta}</td>
+                  <td className="px-4 py-3 text-right">
+                    <button type="button" onClick={() => abrir(r.id)} className="px-3 py-1.5 rounded-md text-sm font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
                       Abrir
                     </button>
                   </td>
@@ -196,7 +196,7 @@ export default function EditorCorreccionGenerica({ clave }) {
 
       {registro && (
         <>
-          <div className="bg-white rounded-2xl shadow border border-gray-100 p-4 sm:p-6 mb-6">
+          <div className="bg-white rounded-xl shadow-xl border-2 border-amber-300 p-4 sm:p-6">
             <h2 className="text-lg font-bold text-gray-800 mb-4">
               {registro.entidad.titulo}: {registro.etiqueta}
             </h2>
@@ -204,7 +204,7 @@ export default function EditorCorreccionGenerica({ clave }) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
               {registro.campos.map((c) => (
                 <label key={c.campo} className="flex flex-col text-sm text-gray-700">
-                  <span>
+                  <span className="mb-2 font-semibold text-gray-700">
                     {c.label}
                     {c.requerido && <span className="text-red-600"> *</span>}
                   </span>
@@ -213,7 +213,7 @@ export default function EditorCorreccionGenerica({ clave }) {
               ))}
             </div>
 
-            <label className="block text-sm font-semibold text-gray-700 mb-1">
+            <label className="block text-sm font-semibold text-gray-700 mb-2">
               Motivo de la corrección <span className="text-red-600">*</span>
             </label>
             <textarea
@@ -222,7 +222,7 @@ export default function EditorCorreccionGenerica({ clave }) {
               rows={2}
               maxLength={1000}
               placeholder="Ej: el productor fue cargado con el CUIT de otra persona; se verificó con la documentación"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 mb-1 focus:outline-none focus:ring-2 focus:ring-blue-400"
+              className="w-full border-2 border-gray-200 rounded-lg px-4 py-3 text-sm bg-gray-50 transition-all duration-200 focus:border-green-500 focus:ring-4 focus:ring-green-100 focus:outline-none hover:border-green-300 mb-1"
             />
             <p className={`text-xs mb-4 ${motivo.trim().length >= MOTIVO_MIN ? 'text-gray-500' : 'text-red-600'}`}>
               Mínimo {MOTIVO_MIN} caracteres ({motivo.trim().length}/{MOTIVO_MIN})
@@ -233,27 +233,27 @@ export default function EditorCorreccionGenerica({ clave }) {
                 type="button"
                 onClick={guardar}
                 disabled={guardando || motivo.trim().length < MOTIVO_MIN}
-                className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
+                className="px-4 py-2.5 rounded-lg font-semibold shadow bg-green-600 text-white hover:bg-green-700 transition disabled:opacity-50"
               >
                 {guardando ? 'Guardando...' : 'Guardar corrección'}
               </button>
             </div>
           </div>
 
-          <h2 className="text-lg font-bold text-gray-800 mb-3">Historial de correcciones</h2>
-          <div className="bg-white rounded-2xl shadow border border-gray-100 overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-gray-50 text-gray-600 text-left">
+          <h2 className="text-lg font-bold text-gray-800">Historial de correcciones</h2>
+          <div className="bg-white rounded-xl shadow-xl border border-gray-100 overflow-x-auto">
+            <table className="min-w-full text-sm text-gray-700">
+              <thead className="bg-green-700 text-white text-[13px] text-left font-semibold">
                 <tr>
-                  <th className="px-4 py-3">Fecha</th>
-                  <th className="px-4 py-3">Usuario</th>
-                  <th className="px-4 py-3">Campo</th>
-                  <th className="px-4 py-3">Antes</th>
-                  <th className="px-4 py-3">Después</th>
-                  <th className="px-4 py-3">Motivo</th>
+                  <th className="px-4 py-3 font-semibold">Fecha</th>
+                  <th className="px-4 py-3 font-semibold">Usuario</th>
+                  <th className="px-4 py-3 font-semibold">Campo</th>
+                  <th className="px-4 py-3 font-semibold">Antes</th>
+                  <th className="px-4 py-3 font-semibold">Después</th>
+                  <th className="px-4 py-3 font-semibold">Motivo</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-gray-200">
                 {registro.historial.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-4 py-6 text-center text-gray-500">
@@ -262,13 +262,13 @@ export default function EditorCorreccionGenerica({ clave }) {
                   </tr>
                 )}
                 {registro.historial.map((h) => (
-                  <tr key={h.id_correccion} className="border-t border-gray-100 align-top">
-                    <td className="px-4 py-2 whitespace-nowrap">{formatearFecha(h.fecha)}</td>
-                    <td className="px-4 py-2">{nombreUsuario(h)}</td>
-                    <td className="px-4 py-2">{registro.campos.find((c) => c.campo === h.campo)?.label || h.campo}</td>
-                    <td className="px-4 py-2 break-all">{h.valor_antes ?? '—'}</td>
-                    <td className="px-4 py-2 break-all">{h.valor_despues ?? '—'}</td>
-                    <td className="px-4 py-2">{h.motivo}</td>
+                  <tr key={h.id_correccion} className="align-top hover:bg-green-50 transition-colors">
+                    <td className="px-4 py-3 whitespace-nowrap">{formatearFecha(h.fecha)}</td>
+                    <td className="px-4 py-3">{nombreUsuario(h)}</td>
+                    <td className="px-4 py-3">{registro.campos.find((c) => c.campo === h.campo)?.label || h.campo}</td>
+                    <td className="px-4 py-3 break-all">{h.valor_antes ?? '—'}</td>
+                    <td className="px-4 py-3 break-all">{h.valor_despues ?? '—'}</td>
+                    <td className="px-4 py-3">{h.motivo}</td>
                   </tr>
                 ))}
               </tbody>

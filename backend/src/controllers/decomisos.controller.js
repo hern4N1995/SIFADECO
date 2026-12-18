@@ -71,6 +71,8 @@ const obtenerResumenDecomiso = async (req, res) => {
         d.id_decomiso,
         d.fecha_decomiso,
         fd.id_faena_detalle,
+        f.id_faena,
+        t.id_tropa,
         t.n_tropa,
         t.dte_dtu,
         f.fecha_faena,
@@ -143,6 +145,18 @@ const listarDecomisos = async (req, res) => {
     if (String(hasta).trim()) {
       conditions.push(`d.fecha_decomiso::date <= $${params.length + 1}`);
       params.push(hasta);
+    }
+
+    // Filtro opcional por fecha de la FAENA (lo usa el Informe Mensual, que agrupa
+    // los decomisos por el día de faena). "desde/hasta" siguen filtrando por fecha de decomiso.
+    const { faena_desde = '', faena_hasta = '' } = req.query;
+    if (String(faena_desde).trim()) {
+      conditions.push(`f.fecha_faena::date >= $${params.length + 1}`);
+      params.push(faena_desde);
+    }
+    if (String(faena_hasta).trim()) {
+      conditions.push(`f.fecha_faena::date <= $${params.length + 1}`);
+      params.push(faena_hasta);
     }
 
     if (String(id_afeccion).trim()) {
@@ -254,23 +268,84 @@ const obtenerInfoFaenaPorDecomiso = async (req, res) => {
 const registrarDecomiso = async (req, res) => {
   const detalles = req.body;
 
+  if (!Array.isArray(detalles) || detalles.length === 0) {
+    return res.status(400).json({ error: 'Payload inválido o vacío' });
+  }
+
+  const { id_faena_detalle, fecha_decomiso } = detalles[0];
+
+  if (!id_faena_detalle) {
+    return res.status(400).json({ error: 'Falta id_faena_detalle' });
+  }
+
+  if (!fecha_decomiso) {
+    return res.status(400).json({ error: 'Falta fecha_decomiso' });
+  }
+
+  // Todo en una transacción: si falla un detalle no queda un decomiso a medias
+  const client = await pool.connect();
   try {
-    if (!Array.isArray(detalles) || detalles.length === 0) {
-      return res.status(400).json({ error: 'Payload inválido o vacío' });
+    await client.query('BEGIN');
+
+    // Bloquear la faena para que dos envíos simultáneos no creen dos decomisos
+    const faenaResult = await client.query(
+      `SELECT f.id_faena, td.id_especie
+       FROM faena_detalle fd
+       JOIN faena f ON f.id_faena = fd.id_faena
+       JOIN tropa_detalle td ON td.id_tropa_detalle = fd.id_tropa_detalle
+       WHERE fd.id_faena_detalle = $1
+       FOR UPDATE OF f`,
+      [id_faena_detalle],
+    );
+    if (faenaResult.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Faena no encontrada' });
+    }
+    const { id_faena, id_especie } = faenaResult.rows[0];
+
+    // Una faena tiene un solo decomiso: si ya existe, se agregan partes editándolo
+    const existente = await client.query(
+      `SELECT d.id_decomiso
+       FROM decomiso d
+       JOIN faena_detalle fd ON fd.id_faena_detalle = d.id_faena_detalle
+       WHERE fd.id_faena = $1
+       ORDER BY d.id_decomiso
+       LIMIT 1`,
+      [id_faena],
+    );
+    if (existente.rowCount > 0) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({
+        error: `Esta faena ya tiene un decomiso registrado (#${existente.rows[0].id_decomiso}). Para agregar partes, editá ese decomiso.`,
+        id_decomiso: existente.rows[0].id_decomiso,
+      });
     }
 
-    const { id_faena_detalle, fecha_decomiso } = detalles[0];
-
-    if (!id_faena_detalle) {
-      return res.status(400).json({ error: 'Falta id_faena_detalle' });
-    }
-
-    if (!fecha_decomiso) {
-      return res.status(400).json({ error: 'Falta fecha_decomiso' });
+    // Mismo criterio que la edición: animales afectados <= faenados de la especie
+    const faenadosResult = await client.query(
+      `SELECT COALESCE(SUM(fd.cantidad_faena), 0)::int AS cantidad_faena
+       FROM faena_detalle fd
+       JOIN tropa_detalle td ON td.id_tropa_detalle = fd.id_tropa_detalle
+       WHERE fd.id_faena = $1 AND td.id_especie = $2`,
+      [id_faena, id_especie],
+    );
+    const cantidadFaena = Number(faenadosResult.rows[0].cantidad_faena) || 0;
+    const totalAnimalesAfectados = detalles.reduce((sum, d) => {
+      const n =
+        d.animales_afectados !== undefined && d.animales_afectados !== null && String(d.animales_afectados).trim() !== ''
+          ? Number(String(d.animales_afectados).replace(',', '.'))
+          : 0;
+      return sum + (Number.isFinite(n) ? n : 0);
+    }, 0);
+    if (totalAnimalesAfectados > cantidadFaena) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({
+        error: `La cantidad total de animales afectados (${totalAnimalesAfectados}) no puede superar la cantidad faenada (${cantidadFaena}).`,
+      });
     }
 
     // Paso 1: Insertar en decomiso con fecha_decomiso
-    const result = await pool.query(
+    const result = await client.query(
       `INSERT INTO decomiso (id_faena_detalle, fecha_decomiso) VALUES ($1, $2) RETURNING id_decomiso`,
       [id_faena_detalle, fecha_decomiso],
     );
@@ -321,14 +396,14 @@ const registrarDecomiso = async (req, res) => {
     // Paso 2: Insertar cada detalle usando detallesNormalizados
     for (const d of detallesNormalizados) {
       // Verificar si la combinación parte + afección existe
-      const existe = await pool.query(
+      const existe = await client.query(
         `SELECT 1 FROM parte_deco_afeccion
          WHERE id_parte_decomisada = $1 AND id_afeccion = $2`,
         [d.id_parte_decomisada, d.id_afeccion],
       );
 
       if (existe.rowCount === 0) {
-        await pool.query(
+        await client.query(
           `INSERT INTO parte_deco_afeccion (id_parte_decomisada, id_afeccion)
            VALUES ($1, $2)`,
           [d.id_parte_decomisada, d.id_afeccion],
@@ -336,7 +411,7 @@ const registrarDecomiso = async (req, res) => {
       }
 
       // Insertar detalle del decomiso (peso_kg ya es número, no usamos || null que convierta 0 en null)
-      await pool.query(
+      await client.query(
         `INSERT INTO decomiso_detalle (
           id_decomiso,
           id_parte_decomisada,
@@ -360,10 +435,14 @@ const registrarDecomiso = async (req, res) => {
       );
     }
 
+    await client.query('COMMIT');
     res.status(201).json({ id_decomiso });
   } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
     console.error('❌ Error al registrar decomisos:', error.message);
     res.status(500).json({ error: 'Error al registrar decomisos' });
+  } finally {
+    client.release();
   }
 };
 

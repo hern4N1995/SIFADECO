@@ -3,6 +3,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Select from 'react-select';
 import api from '../services/api.js';
 import AppNotification from 'src/components/AppNotification';
+import { HiOutlineBarsArrowDown, HiOutlineBarsArrowUp, HiOutlineCalendarDays, HiOutlineClipboardDocumentList, HiOutlineClock, HiOutlinePencilSquare, HiOutlineUser, HiOutlineNoSymbol, HiOutlineCheckCircle } from 'react-icons/hi2';
 
 /* ------------------------------------------------------------------ */
 /*  UI helpers: Modal + Toast                                         */
@@ -722,7 +723,7 @@ const AgregarUsuarioPage = () => {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 px-4 sm:py-8 py-6">
       <div className="max-w-6xl mx-auto space-y-8">
         <h1 className="text-2xl md:text-3xl font-extrabold text-gray-800 text-center drop-shadow">
-          {editandoId ? '👤 Modificar Usuario' : '👤 Agregar Usuario'}
+          {editandoId ? <><HiOutlineUser className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />Modificar Usuario</> : <><HiOutlineUser className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />Agregar Usuario</>}
         </h1>
 
         {/* Formulario */}
@@ -848,7 +849,7 @@ const AgregarUsuarioPage = () => {
         {/* Listado + Filtros + Paginación */}
         <div className="bg-white rounded-2xl shadow-xl border border-gray-100 p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-gray-800 mb-6 flex items-center gap-2">
-            <span className="text-green-600 text-xl">📋</span>
+            <span className="text-green-600 text-xl"><HiOutlineClipboardDocumentList aria-hidden="true" /></span>
             Usuarios Registrados
           </h2>
 
@@ -924,7 +925,7 @@ const AgregarUsuarioPage = () => {
                       : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300'
                   }`}
                 >
-                  🔄 Recientes
+                  <HiOutlineClock className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Recientes
                 </button>
                 <button
                   onClick={() => { setOrdenamiento('antiguos'); setPaginaActual(1); }}
@@ -934,7 +935,7 @@ const AgregarUsuarioPage = () => {
                       : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300'
                   }`}
                 >
-                  📅 Antiguos
+                  <HiOutlineCalendarDays className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Antiguos
                 </button>
                 <button
                   onClick={() => { setOrdenamiento('az'); setPaginaActual(1); }}
@@ -944,7 +945,7 @@ const AgregarUsuarioPage = () => {
                       : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300'
                   }`}
                 >
-                  🔤 A-Z
+                  <HiOutlineBarsArrowDown className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />A-Z
                 </button>
                 <button
                   onClick={() => { setOrdenamiento('za'); setPaginaActual(1); }}
@@ -954,7 +955,7 @@ const AgregarUsuarioPage = () => {
                       : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-300'
                   }`}
                 >
-                  🔤 Z-A
+                  <HiOutlineBarsArrowUp className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Z-A
                 </button>
               </div>
             </div>
@@ -1017,20 +1018,20 @@ const AgregarUsuarioPage = () => {
                     <div className="mt-3 sm:mt-0 flex gap-2">
                       <button
                         onClick={() => handleEditar(u)}
-                        className="px-3 py-2 rounded-lg bg-yellow-600 text-white text-sm hover:bg-yellow-700 transition flex items-center gap-1"
+                        className="flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition bg-amber-50 hover:bg-amber-100 text-amber-700"
                       >
-                        ✏️ Editar
+                        <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Editar
                       </button>
 
                       <button
                         onClick={() => handleToggleEstado(u)}
-                        className={`px-3 py-2 rounded-lg text-sm transition flex items-center gap-1 ${
+                        className={`flex items-center px-3 py-1.5 rounded-md text-sm font-medium transition ${
                           isActivo(u.estado)
-                            ? 'bg-red-600 text-white hover:bg-red-700'
-                            : 'bg-green-600 text-white hover:bg-green-700'
+                            ? 'bg-red-50 hover:bg-red-100 text-red-700'
+                            : 'bg-green-50 hover:bg-green-100 text-green-700'
                         }`}
                       >
-                        {isActivo(u.estado) ? '🚫 Desactivar' : '✅ Activar'}
+                        {isActivo(u.estado) ? <><HiOutlineNoSymbol className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Desactivar</> : <><HiOutlineCheckCircle className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Activar</>}
                       </button>
                     </div>
                   </li>

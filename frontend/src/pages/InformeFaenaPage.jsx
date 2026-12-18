@@ -13,6 +13,12 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import api from '../services/api';
+import { HiOutlineChartBar } from 'react-icons/hi2';
+
+// Orden alfabético para las opciones de los filtros (ignora mayúsculas y acentos)
+const ordenAlfabetico = (a, b) =>
+  String(a.label ?? "").localeCompare(String(b.label ?? ""), "es", { sensitivity: "base" });
+
 
 /* ------------------------------------------------------------------ */
 /*  SelectField estilizado                                            */
@@ -380,7 +386,7 @@ export default function InformeFaenaPage() {
             <HiArrowLeft size={20} />
           </button>
           <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900">
-            📊 Informe de Faena
+            <HiOutlineChartBar className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />Informe de Faena
           </h1>
           <div className="w-10"></div>
         </div>
@@ -426,7 +432,7 @@ export default function InformeFaenaPage() {
                 ...especies.map((s) => ({
                   value: s.id_especie,
                   label: s.descripcion,
-                })),
+                })).sort(ordenAlfabetico),
               ]}
               placeholder="Seleccione especie"
             />
@@ -454,7 +460,7 @@ export default function InformeFaenaPage() {
                 ...provincias.map((p) => ({
                   value: p.id,
                   label: p.descripcion,
-                })),
+                })).sort(ordenAlfabetico),
               ]}
               placeholder="Seleccione provincia"
             />
@@ -473,10 +479,13 @@ export default function InformeFaenaPage() {
               onChange={(option) => setIdLocalidad(option?.value ? String(option.value) : '')}
               options={[
                 { value: '', label: 'Todas' },
-                ...localidadesFiltradas.map((l) => ({
-                  value: String(l.id),
-                  label: idProvincia ? `${l.nombre} (${l.departamento})` : `${l.nombre} (${l.departamento}, ${l.provincia})`,
-                })),
+                // Orden alfabético por localidad (ignora mayúsculas y acentos); "Todas" queda primero
+                ...localidadesFiltradas
+                  .map((l) => ({
+                    value: String(l.id),
+                    label: idProvincia ? `${l.nombre} (${l.departamento})` : `${l.nombre} (${l.departamento}, ${l.provincia})`,
+                  }))
+                  .sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' })),
               ]}
               placeholder="Seleccione localidad"
             />
@@ -507,7 +516,7 @@ export default function InformeFaenaPage() {
                   ...plantas.map((p) => ({
                     value: String(p.id_planta),
                     label: p.nombre,
-                  })),
+                  })).sort(ordenAlfabetico),
                 ]}
                 placeholder="Seleccione planta"
               />

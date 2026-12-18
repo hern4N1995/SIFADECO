@@ -407,6 +407,13 @@ const obtenerFaenasSinDecomiso = async (req, res) => {
     valores.push(idPlantaUsuario);
   }
 
+  // Filtro opcional por planta (lo usa Admin / Superadmin desde el listado)
+  const { id_planta = '' } = req.query;
+  if (String(id_planta).trim()) {
+    filtros.push(`t.id_planta = $${valores.length + 1}`);
+    valores.push(Number(id_planta));
+  }
+
   if (fecha.trim()) {
     filtros.push(`f.fecha_faena::date = $${valores.length + 1}`);
     valores.push(fecha);
@@ -495,7 +502,12 @@ const obtenerDatosParaDecomiso = async (req, res) => {
         t.dte_dtu,
         t.n_tropa,
         f.fecha_faena,
-        t.id_planta
+        t.id_planta,
+        -- Decomiso ya registrado para esta faena (una faena tiene un solo decomiso)
+        (SELECT MIN(d.id_decomiso)
+           FROM decomiso d
+           JOIN faena_detalle fd2 ON fd2.id_faena_detalle = d.id_faena_detalle
+          WHERE fd2.id_faena = f.id_faena) AS id_decomiso_existente
       FROM faena f
       JOIN faena_detalle fd ON f.id_faena = fd.id_faena
       JOIN tropa_detalle td ON fd.id_tropa_detalle = td.id_tropa_detalle
@@ -790,8 +802,33 @@ const obtenerDetalleFaenaPorId = async (req, res) => {
   }
 };
 
+// Filtros opcionales (Informe Mensual): ?desde=YYYY-MM-DD&hasta=YYYY-MM-DD&id_planta=N
+// Sin filtros devuelve todo, como antes. Usuarios no admin: solo su planta.
 const obtenerDetallesFaenaConCategoria = async (req, res) => {
   try {
+    const { desde = '', hasta = '', id_planta = '' } = req.query;
+    const filtros = [];
+    const valores = [];
+
+    const idPlantaUsuario = req.user?.id_planta;
+    if (idPlantaUsuario && !esAdmin(req.user?.rol)) {
+      valores.push(idPlantaUsuario);
+      filtros.push(`t.id_planta = $${valores.length}`);
+    }
+    if (String(id_planta).trim()) {
+      valores.push(id_planta);
+      filtros.push(`t.id_planta = $${valores.length}`);
+    }
+    if (String(desde).trim()) {
+      valores.push(desde);
+      filtros.push(`f.fecha_faena::date >= $${valores.length}`);
+    }
+    if (String(hasta).trim()) {
+      valores.push(hasta);
+      filtros.push(`f.fecha_faena::date <= $${valores.length}`);
+    }
+    const where = filtros.length ? `WHERE ${filtros.join(' AND ')}` : '';
+
     const result = await pool.query(`
       SELECT
         f.id_faena,
@@ -806,8 +843,9 @@ const obtenerDetallesFaenaConCategoria = async (req, res) => {
       JOIN especie esp ON td.id_especie = esp.id_especie
       JOIN categoria_especie ce ON td.id_cat_especie = ce.id_cat_especie
       JOIN tropa t ON f.id_tropa = t.id_tropa
+      ${where}
       ORDER BY f.fecha_faena DESC;
-    `);
+    `, valores);
 
     res.status(200).json(result.rows || []);
   } catch (error) {

@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState, useMemo } from 'react';
 import Select from 'react-select';
 import api from 'src/services/api';
 import AppNotification from 'src/components/AppNotification';
+import { HiOutlineExclamationCircle, HiOutlineMagnifyingGlass, HiOutlinePencilSquare, HiOutlineTrash } from 'react-icons/hi2';
+import { HiOutlineCheckCircle, HiOutlineXCircle } from 'react-icons/hi2';
+import { sinEmojiInicial } from '../utils/textoVisible';
 
 /* ------------------------------------------------------------------ */
 /*  SelectField estilizado                                            */
@@ -456,7 +459,7 @@ const AfeccionesAdmin = () => {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 px-4 sm:py-8 py-6">
       <div className="max-w-6xl mx-auto space-y-8">
         <h1 className="text-2xl md:text-3xl font-extrabold text-gray-800 text-center drop-shadow mb-8">
-          🧬 Administración de Afecciones
+          <HiOutlineExclamationCircle className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />Administración de Afecciones
         </h1>
 
         {/* Formulario institucional con sombra visible */}
@@ -627,10 +630,10 @@ const AfeccionesAdmin = () => {
                 }`}
               >
                 <div className="text-5xl">
-                  {modalResultado.tipo === 'exito' ? '✅' : '❌'}
+                  {modalResultado.tipo === 'exito' ? <HiOutlineCheckCircle className="mx-auto" aria-hidden="true" /> : <HiOutlineXCircle className="mx-auto" aria-hidden="true" />}
                 </div>
                 <p className="text-lg font-semibold text-gray-800">
-                  {modalResultado.mensaje}
+                  {sinEmojiInicial(modalResultado.mensaje)}
                 </p>
               </div>
               <button
@@ -649,7 +652,7 @@ const AfeccionesAdmin = () => {
         <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-4 sm:p-6">
           <div className="flex flex-col">
             <label className="mb-2 font-semibold text-gray-700 text-sm">
-              🔍 Filtrar por Afección o Especie
+              <HiOutlineMagnifyingGlass className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Filtrar por Afección o Especie
             </label>
             <input
               type="text"
@@ -689,15 +692,15 @@ const AfeccionesAdmin = () => {
                 <div className="mt-3 flex gap-2">
                   <button
                     onClick={() => iniciarEdicion(a)}
-                    className="px-3 py-2 rounded-lg bg-yellow-600 text-white text-sm hover:bg-yellow-700 transition"
+                    className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-amber-50 hover:bg-amber-100 text-amber-700"
                   >
-                    ✏️ Editar
+                    <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Editar
                   </button>
                   <button
                     onClick={() => handleEliminar(id)}
-                    className="px-3 py-2 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700 transition"
+                    className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-red-50 hover:bg-red-100 text-red-700"
                   >
-                    🗑️ Eliminar
+                    <HiOutlineTrash className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Eliminar
                   </button>
                 </div>
               </div>
@@ -708,7 +711,7 @@ const AfeccionesAdmin = () => {
         {/* Tabla en desktop */}
         <div className="hidden sm:block overflow-x-auto rounded-xl shadow-xl ring-1 ring-gray-200">
           <table className="min-w-full text-sm text-gray-700">
-            <thead className="bg-green-700 text-white uppercase tracking-wider text-xs">
+            <thead className="bg-green-700 text-white text-[13px] font-semibold">
               <tr>
                 <th className="px-4 py-3 text-left font-semibold">
                   Afección
@@ -732,15 +735,15 @@ const AfeccionesAdmin = () => {
                       <div className="flex justify-center gap-2">
                         <button
                           onClick={() => iniciarEdicion(a)}
-                          className="px-3 py-2 rounded-lg bg-yellow-600 text-white text-sm hover:bg-yellow-700 transition"
+                          className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-amber-50 hover:bg-amber-100 text-amber-700"
                         >
-                          ✏️ Editar
+                          <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Editar
                         </button>
                         <button
                           onClick={() => handleEliminar(id)}
-                          className="px-3 py-2 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700 transition"
+                          className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-red-50 hover:bg-red-100 text-red-700"
                         >
-                          🗑️ Eliminar
+                          <HiOutlineTrash className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Eliminar
                         </button>
                       </div>
                     </td>

@@ -4,8 +4,12 @@ import { esAdmin } from '../utils/roles';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { formatDateFromDB } from '../utils/dateFormatter';
-import { isPlainLeftClick } from '../utils/navigation';
+import { isPlainLeftClick, esClicDeFila } from '../utils/navigation';
 import FloatingHorizontalScrollbar from '../components/FloatingHorizontalScrollbar';
+import PageTitle from '../components/PageTitle';
+import { HiOutlineScissors, HiOutlineExclamationTriangle, HiOutlineDocumentMagnifyingGlass, HiOutlineXMark, HiOutlineRectangleStack, HiOutlineEye } from 'react-icons/hi2';
+import TableSkeleton from '../components/TableSkeleton';
+import FiltroPlanta from '../components/FiltroPlanta';
 
 /* SelectField compatible con react-select */
 function SelectField({
@@ -125,6 +129,7 @@ export default function FaenasADecomisar() {
   const [rowsPerPage, setRowsPerPage] = useState(isMobile ? 5 : 20);
 
   const [previewOpen, setPreviewOpen] = useState(false);
+  const overlayMouseDownRef = useRef(false);
   const [previewFaena, setPreviewFaena] = useState(null);
   const [previewDetalles, setPreviewDetalles] = useState([]);
 
@@ -133,6 +138,8 @@ export default function FaenasADecomisar() {
 
   // filtros de fecha y hora
   const [filterDateStart, setFilterDateStart] = useState('');
+  // Filtro de planta (solo visible para Admin / Superadmin); '' = todas. Lo aplica el servidor.
+  const [filtroPlanta, setFiltroPlanta] = useState('');
   const [filterDateEnd, setFilterDateEnd] = useState('');
   const [filterTimeStart, setFilterTimeStart] = useState('');
   const [filterTimeEnd, setFilterTimeEnd] = useState('');
@@ -190,7 +197,9 @@ export default function FaenasADecomisar() {
     setLoading(true);
     try {
       console.log('[FaenasADecomisar] Cargando faenas sin decomiso');
-      const res = await api.get('/faena/faenas-sin-decomiso?limit=100');
+      const res = await api.get('/faena/faenas-sin-decomiso', {
+        params: { limit: 100, ...(filtroPlanta ? { id_planta: filtroPlanta } : {}) },
+      });
       
       const data = res.data;
       let arr = Array.isArray(data) ? data : Array.isArray(data?.faenas) ? data.faenas : [];
@@ -250,7 +259,7 @@ export default function FaenasADecomisar() {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rol, plantaDelUsuario]);
+  }, [rol, plantaDelUsuario, filtroPlanta]);
 
   const formatDate = (f) => (f ? formatDateFromDB(f) : '—');
 
@@ -538,7 +547,8 @@ export default function FaenasADecomisar() {
      ------------------------- */
   const FaenaCard = ({ f }) => (
     <div
-      className="rounded-lg shadow-sm border bg-white border-slate-200"
+      onClick={(e) => esClicDeFila(e) && handlePreview(f)}
+      className="rounded-lg shadow-sm border bg-white border-slate-200 cursor-pointer"
       style={{
         width: '100%',
         maxWidth: '100%',
@@ -592,22 +602,22 @@ export default function FaenasADecomisar() {
       <div className="mt-3 flex justify-end gap-2">
         <button
           onClick={() => handlePreview(f)}
-          className="text-sm px-3 py-2 rounded font-semibold bg-blue-100 text-blue-800 hover:bg-blue-200 transition"
+          className="px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-blue-50 text-blue-700 hover:bg-blue-100"
           title="Previsualizar datos"
         >
-          Ver
+          <HiOutlineEye className="inline-block align-[-3px] mr-1" aria-hidden="true" />Ver
         </button>
         <Link
           to={`/decomisos/nuevo/${f.id_faena}`}
           onClick={(e) => handleDecomisarClick(e, f)}
           aria-disabled={redirigiendoId === f.id_faena}
-          className={`inline-block text-sm px-3 py-2 rounded font-semibold transition ${
+          className={`inline-block px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap ${
             redirigiendoId === f.id_faena
-              ? 'bg-green-300 text-white cursor-not-allowed pointer-events-none'
-              : 'bg-green-700 text-white hover:bg-green-800'
+              ? 'bg-green-50 text-green-400 cursor-not-allowed pointer-events-none'
+              : 'bg-green-50 text-green-700 hover:bg-green-100'
           }`}
         >
-          {redirigiendoId === f.id_faena ? 'Redirigiendo...' : 'Decomisar'}
+          <HiOutlineScissors className="inline-block align-[-3px] mr-1" aria-hidden="true" />{redirigiendoId === f.id_faena ? 'Redirigiendo...' : 'Decomisar'}
         </Link>
       </div>
     </div>
@@ -628,9 +638,9 @@ export default function FaenasADecomisar() {
   return (
     <div className="w-full min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 px-3 py-6 sm:px-6 sm:py-8 lg:px-8 box-border pb-24 overflow-x-hidden">
       <header className="mb-6">
-        <h1 className="text-2xl md:text-3xl font-extrabold text-slate-800 text-center drop-shadow mb-6">
-          🩺 Faenas a Decomisar
-        </h1>
+        <PageTitle icon={HiOutlineScissors} subtitle="Faenas listas para registrar decomisos">
+          Faenas a Decomisar
+        </PageTitle>
 
         {/* Controles: Filtros de Fecha y Hora + Selector de Filas */}
         <div className="bg-white rounded-lg shadow-md p-3 sm:p-4 mb-6">
@@ -693,7 +703,7 @@ export default function FaenasADecomisar() {
                   />
                   {isRangeInvalid && (
                     <p className="text-red-600 text-xs mt-1 font-medium">
-                      ⚠️ "Hasta" no puede ser anterior a "Desde"
+                      <HiOutlineExclamationTriangle className="inline-block align-[-3px] mr-1" aria-hidden="true" />"Hasta" no puede ser anterior a "Desde"
                     </p>
                   )}
               </div>
@@ -723,10 +733,12 @@ export default function FaenasADecomisar() {
               </div>
             </div>
 
-            {/* Fila 2: Filtro por Día Relativo + Selector de Filas */}
-            <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 pt-4 border-t border-slate-200">
+            {/* Fila 2: Planta (solo Admin / Superadmin) + Filtro por Día Relativo + Selector de Filas, en una línea */}
+            <div className="flex flex-col lg:flex-row items-stretch lg:items-end justify-between gap-3 pt-4 border-t border-slate-200">
+              <FiltroPlanta value={filtroPlanta} onChange={setFiltroPlanta} className="w-full lg:w-64" />
+
               {/* Filtros de Día */}
-              <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-3 sm:justify-center sm:flex-wrap">
+              <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-3 sm:justify-center sm:flex-wrap lg:h-12">
                 <div className="flex items-center gap-2 select-none min-w-0">
                   <span className="text-xs sm:text-sm text-slate-700">Actual</span>
                   <span
@@ -942,9 +954,7 @@ export default function FaenasADecomisar() {
       </header>
 
       {loading ? (
-        <div className="flex justify-center items-center h-32">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-green-700"></div>
-        </div>
+        <TableSkeleton rows={8} columns={11} label="Cargando faenas..." />
       ) : paginatedFaenas.length === 0 ? (
         <div className="text-center text-slate-500 mt-10">
           <p className="text-base">No hay faenas con animales faenados.</p>
@@ -967,7 +977,7 @@ export default function FaenasADecomisar() {
                   className="w-full min-w-[1100px] text-sm text-center text-slate-700"
                   style={{ tableLayout: 'auto' }}
                 >
-                  <thead className="bg-green-700 text-white uppercase tracking-wide text-xs">
+                  <thead className="bg-green-700 text-white text-[13px] font-semibold">
                     <tr>
                       <th className="px-3 py-2">Fecha</th>
                       <th className="px-3 py-2">DTE/DTU</th>
@@ -986,7 +996,8 @@ export default function FaenasADecomisar() {
                     {paginatedFaenas.map((f) => (
                       <tr
                         key={f.id_faena}
-                        className="border-b last:border-b-0 bg-white hover:bg-green-50 transition"
+                        onClick={(e) => esClicDeFila(e) && handlePreview(f)}
+                        className="border-b last:border-b-0 bg-white hover:bg-green-50 transition cursor-pointer"
                       >
                         <td className="px-3 py-2 whitespace-normal break-words">
                           {formatDate(f.fecha_faena)}
@@ -1026,22 +1037,22 @@ export default function FaenasADecomisar() {
                           <div className="flex gap-2">
                             <button
                               onClick={() => handlePreview(f)}
-                              className="text-xs px-3 py-1 rounded font-semibold bg-blue-100 text-blue-800 hover:bg-blue-200 transition"
+                              className="px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-blue-50 text-blue-700 hover:bg-blue-100"
                               title="Previsualizar datos"
                             >
-                              Ver
+                              <HiOutlineEye className="inline-block align-[-3px] mr-1" aria-hidden="true" />Ver
                             </button>
                             <Link
                               to={`/decomisos/nuevo/${f.id_faena}`}
                               onClick={(e) => handleDecomisarClick(e, f)}
                               aria-disabled={redirigiendoId === f.id_faena}
-                              className={`inline-block text-xs px-3 py-1 rounded font-semibold transition ${
+                              className={`inline-block px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap ${
                                 redirigiendoId === f.id_faena
-                                  ? 'bg-green-300 text-white cursor-not-allowed pointer-events-none'
-                                  : 'bg-green-100 text-green-800 hover:bg-green-200'
+                                  ? 'bg-green-50 text-green-400 cursor-not-allowed pointer-events-none'
+                                  : 'bg-green-50 text-green-700 hover:bg-green-100'
                               }`}
                             >
-                              {redirigiendoId === f.id_faena
+                              <HiOutlineScissors className="inline-block align-[-3px] mr-1" aria-hidden="true" />{redirigiendoId === f.id_faena
                                 ? 'Redirigiendo...'
                                 : 'Decomisar'}
                             </Link>
@@ -1093,17 +1104,25 @@ export default function FaenasADecomisar() {
 
       {/* Modal Preview */}
       {previewOpen && previewFaena && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-3 sm:p-4">
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-3 sm:p-4"
+          onMouseDown={(e) => { overlayMouseDownRef.current = e.target === e.currentTarget; }}
+          onClick={(e) => {
+            // Cerrar solo si el clic empezó y terminó en el fondo (no al soltar una selección de texto)
+            if (e.target === e.currentTarget && overlayMouseDownRef.current) setPreviewOpen(false);
+            overlayMouseDownRef.current = false;
+          }}
+        >
           <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[calc(100vh-1.5rem)] sm:max-h-[90vh] overflow-y-auto p-4 sm:p-6">
             <div className="flex justify-between items-start gap-3 mb-6">
               <h2 className="text-xl sm:text-2xl font-bold text-slate-800 break-words">
-                📋 Vista Previa - Faena #{previewFaena.id_faena}
+                <HiOutlineDocumentMagnifyingGlass className="inline-block align-[-4px] mr-1.5 text-green-700" aria-hidden="true" />Vista Previa - Faena #{previewFaena.id_faena}
               </h2>
               <button
                 onClick={() => setPreviewOpen(false)}
                 className="text-2xl text-slate-500 hover:text-slate-700 font-bold"
               >
-                ✕
+                <HiOutlineXMark aria-hidden="true" />
               </button>
             </div>
 
@@ -1131,7 +1150,7 @@ export default function FaenasADecomisar() {
 
             {/* Categorías y Cantidades */}
             <div>
-              <h3 className="text-lg font-bold text-slate-800 mb-4">🐄 Categorías y Cantidades</h3>
+              <h3 className="text-lg font-bold text-slate-800 mb-4"><HiOutlineRectangleStack className="inline-block align-[-3px] mr-1.5 text-green-700" aria-hidden="true" />Categorías y Cantidades</h3>
               
               {previewDetalles.length > 0 ? (
                 <div className="space-y-3">

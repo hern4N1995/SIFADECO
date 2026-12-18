@@ -1,12 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { esAdmin } from '../utils/roles';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Select from 'react-select';
 import api from '../services/api';
 import { useConfirm } from 'src/components/useConfirm';
 import AppNotification from 'src/components/AppNotification';
 import { formatDateForAPI, formatDateForInput as formatDateForInputUtil } from '../utils/dateFormatter';
 import FloatingHorizontalScrollbar from '../components/FloatingHorizontalScrollbar';
+import { esClicDeFila } from '../utils/navigation';
+import PageTitle from '../components/PageTitle';
+import { HiOutlineArchiveBox, HiOutlineExclamationTriangle, HiOutlinePlus, HiOutlineXMark, HiOutlineXCircle, HiOutlineInbox, HiOutlineClipboardDocumentList, HiOutlinePencilSquare, HiOutlineDocumentText } from 'react-icons/hi2';
+import TableSkeleton from '../components/TableSkeleton';
+import FiltroPlanta from '../components/FiltroPlanta';
 
 const useMediaQuery = (query) => {
   const [matches, setMatches] = useState(window.matchMedia(query).matches);
@@ -36,8 +41,8 @@ function SelectField({
       ...base,
       height: '48px',
       minHeight: '48px',
-      paddingLeft: '16px',
-      paddingRight: '16px',
+      paddingLeft: '8px',
+      paddingRight: '4px',
       backgroundColor: isDisabled ? '#f3f4f6' : '#f9fafb',
       border: '2px solid #e5e7eb',
       borderRadius: '0.5rem',
@@ -59,8 +64,9 @@ function SelectField({
     valueContainer: (base) => ({
       ...base,
       padding: '0 0 0 2px',
-      height: '48px',
+      height: '44px',
       display: 'flex',
+      flexWrap: 'nowrap',
       alignItems: 'center',
     }),
     input: (base) => ({
@@ -87,7 +93,7 @@ function SelectField({
     }),
     indicatorsContainer: (base) => ({
       ...base,
-      height: '48px',
+      height: '44px',
     }),
     menu: (base) => ({
       ...base,
@@ -148,6 +154,8 @@ const DecomisosCargadosPage = () => {
   const [filterDesde, setFilterDesde] = useState('');
   const [filterHasta, setFilterHasta] = useState('');
   const [filterQuery, setFilterQuery] = useState('');
+  // Filtro de planta (solo visible para Admin / Superadmin); '' = todas. Lo aplica el servidor.
+  const [filtroPlanta, setFiltroPlanta] = useState('');
   const [sortField, setSortField] = useState('fecha');
   const [sortOrder, setSortOrder] = useState('desc');
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -247,7 +255,9 @@ const DecomisosCargadosPage = () => {
     const fetchDecomisos = async () => {
       try {
         console.log('[DecomisosCargadosPage] Cargando decomisos');
-        const res = await api.get('/decomisos');
+        const res = await api.get('/decomisos', {
+          params: filtroPlanta ? { id_planta: filtroPlanta } : undefined,
+        });
         console.log('[DecomisosCargadosPage] Respuesta completa:', res.data);
 
         let arr = [];
@@ -369,7 +379,7 @@ const DecomisosCargadosPage = () => {
     if (rol !== null) {
       fetchDecomisos();
     }
-  }, [rol, plantaDelUsuario]);
+  }, [rol, plantaDelUsuario, filtroPlanta]);
 
   const formatFecha = (fecha) => {
     if (!fecha) return '—';
@@ -515,6 +525,28 @@ const DecomisosCargadosPage = () => {
       };
     });
   };
+
+  // Llegada desde "Agregar partes a este decomiso" (Resumen / Registrar Decomisos):
+  // abre directamente el editor de ese decomiso con sus datos ya cargados
+  const location = useLocation();
+  const navigate = useNavigate();
+  const editarDecomisoId = location.state?.editarDecomiso;
+  useEffect(() => {
+    if (!editarDecomisoId || loading) return;
+    // Limpiar el state para que al recargar la página no se vuelva a abrir
+    navigate(location.pathname, { replace: true, state: null });
+    const objetivo = decomisos.find((d) => String(d.id_decomiso) === String(editarDecomisoId));
+    if (!objetivo) {
+      mostrarAviso('error', `No se encontró el decomiso #${editarDecomisoId} en el listado.`);
+      return;
+    }
+    if (!isEditableDecomiso(objetivo.fecha_decomiso || objetivo.fecha)) {
+      mostrarAviso('error', `El decomiso #${editarDecomisoId} ya no se puede editar (pasaron más de 7 días).`);
+      return;
+    }
+    handleOpenEdit(objetivo);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editarDecomisoId, loading, decomisos]);
 
   const closeEditModal = () => {
     setEditModalOpen(false);
@@ -904,16 +936,16 @@ const DecomisosCargadosPage = () => {
         {isEditableDecomiso(d.fecha_decomiso || d.fecha) && (
           <button
             onClick={() => handleOpenEdit(d)}
-            className="px-4 py-2 bg-amber-600 text-white rounded-lg font-semibold hover:bg-amber-700 transition shadow text-sm"
+            className="px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-amber-50 text-amber-700 hover:bg-amber-100"
           >
-            Editar
+            <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1" aria-hidden="true" />Editar
           </button>
         )}
         <Link
           to={`/decomisos/detalle/${d.id_decomiso}`}
-          className="inline-block px-4 py-2 bg-green-700 text-white rounded-lg font-semibold hover:bg-green-800 transition shadow text-sm"
+          className="inline-block px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-blue-50 text-blue-700 hover:bg-blue-100"
         >
-          Ver resumen
+          <HiOutlineDocumentText className="inline-block align-[-3px] mr-1" aria-hidden="true" />Resumen
         </Link>
       </div>
     </div>
@@ -923,6 +955,7 @@ const DecomisosCargadosPage = () => {
     setFilterDesde('');
     setFilterHasta('');
     setFilterQuery('');
+    setFiltroPlanta('');
     setSortField('fecha');
     setSortOrder('desc');
     setCurrentPage(1);
@@ -944,17 +977,18 @@ const DecomisosCargadosPage = () => {
         onClose={() => setAviso({ show: false, type: 'success', text: '' })}
       />
       <header className="mb-6">
-        <h1 className="text-2xl md:text-3xl font-extrabold text-slate-800 text-center drop-shadow mb-10">
-          📦 Decomisos Cargados
-        </h1>
+        <PageTitle icon={HiOutlineArchiveBox} subtitle="Decomisos registrados; hacé clic en una fila para ver su detalle" className="mb-10">
+          Decomisos Cargados
+        </PageTitle>
       </header>
 
       {/* debug panel removed */}
 
-      <div className="mb-6 max-w-5xl mx-auto">
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_auto] items-end">
-          <div className="grid gap-3 sm:grid-cols-2 items-end">
-            <label className="flex flex-col text-sm text-slate-600">
+      <div className="mb-6 max-w-5xl xl:max-w-6xl mx-auto">
+        {/* Pantallas anchas (xl): todos los filtros en una sola línea; más angostas: se acomodan en filas */}
+        <div className="grid gap-4 xl:flex xl:items-end xl:gap-2">
+          <div className="grid gap-3 sm:grid-cols-2 items-end xl:flex xl:gap-2 xl:shrink-0">
+            <label className="flex flex-col text-sm text-slate-600 xl:w-[8.5rem]">
               <div className="flex items-center justify-between mb-1">
                 <span className="font-semibold">Desde</span>
                 {filterDesde && (
@@ -978,7 +1012,7 @@ const DecomisosCargadosPage = () => {
               />
             </label>
 
-            <label className="flex flex-col text-sm text-slate-600">
+            <label className="flex flex-col text-sm text-slate-600 xl:w-[8.5rem]">
               <div className="flex items-center justify-between mb-1">
                 <span className="font-semibold">Hasta</span>
                 {filterHasta && (
@@ -1007,15 +1041,15 @@ const DecomisosCargadosPage = () => {
               />
               {isRangeInvalid && (
                 <p className="text-red-600 text-xs mt-1 font-medium">
-                  ⚠️ "Hasta" no puede ser anterior a "Desde"
+                  <HiOutlineExclamationTriangle className="inline-block align-[-3px] mr-1" aria-hidden="true" />"Hasta" no puede ser anterior a "Desde"
                 </p>
               )}
             </label>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:flex xl:items-end gap-3 min-w-0">
-            <label className="flex flex-col text-sm text-slate-600 w-full sm:col-span-2 xl:w-[212px] xl:col-span-1">
-              <span className="mb-1 font-semibold">Buscar (tropa / planta / DTE)</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:flex xl:flex-1 xl:items-end gap-3 xl:gap-2 min-w-0">
+            <label className="flex flex-col text-sm text-slate-600 w-full sm:col-span-2 xl:col-span-1 xl:grow xl:basis-28 xl:min-w-0">
+              <span className="mb-1 font-semibold truncate" title="Buscar por tropa, planta o DTE">Buscar (tropa / planta / DTE)</span>
               <input
                 type="text"
                 value={filterQuery}
@@ -1025,13 +1059,24 @@ const DecomisosCargadosPage = () => {
               />
             </label>
 
-            <label className="flex flex-col text-sm text-slate-600">
+            {/* Planta: solo Admin / Superadmin */}
+            <FiltroPlanta
+              value={filtroPlanta}
+              onChange={(id) => {
+                setFiltroPlanta(id);
+                setCurrentPage(1);
+              }}
+              className="flex flex-col text-sm text-slate-600 w-full xl:w-auto xl:basis-[12rem] xl:min-w-0"
+              labelClassName="mb-1 font-semibold text-sm text-slate-600"
+            />
+
+            <label className="flex flex-col text-sm text-slate-600 xl:basis-[8rem] xl:min-w-0">
               <span className="mb-1 font-semibold">Ordenar por</span>
               <SelectField
-                value={sortField ? { value: sortField, label: sortField === 'fecha' ? 'Fecha decomiso' : 'N° Tropa' } : null}
+                value={sortField ? { value: sortField, label: sortField === 'fecha' ? 'Fecha' : 'N° Tropa' } : null}
                 onChange={(sel) => setSortField(sel?.value || 'fecha')}
                 options={[
-                  { value: 'fecha', label: 'Fecha decomiso' },
+                  { value: 'fecha', label: 'Fecha' },
                   { value: 'n_tropa', label: 'N° Tropa' },
                 ]}
                 placeholder="Ordenar por"
@@ -1039,7 +1084,7 @@ const DecomisosCargadosPage = () => {
               />
             </label>
 
-            <label className="flex flex-col text-sm text-slate-600">
+            <label className="flex flex-col text-sm text-slate-600 xl:basis-[9.5rem] xl:min-w-0">
               <span className="mb-1 font-semibold">Dirección</span>
               <SelectField
                 value={sortOrder ? { value: sortOrder, label: sortOrder === 'desc' ? 'Descendente' : 'Ascendente' } : null}
@@ -1052,12 +1097,15 @@ const DecomisosCargadosPage = () => {
                 maxMenuHeight={120}
               />
             </label>
-            <div className="self-end sm:col-span-2 xl:col-span-1">
+            <div className="self-end sm:col-span-2 xl:col-span-1 xl:shrink-0">
               <button
                 onClick={clearFilters}
-                className="w-full xl:w-auto px-3 py-2 bg-slate-100 text-slate-700 rounded-lg font-semibold text-sm hover:bg-slate-200 transition"
+                title="Limpiar filtros"
+                aria-label="Limpiar filtros"
+                className="w-full xl:w-12 xl:h-12 xl:flex xl:items-center xl:justify-center px-3 py-3 bg-slate-100 text-slate-700 rounded-lg font-semibold text-sm hover:bg-slate-200 transition whitespace-nowrap"
               >
-                Limpiar filtros
+                <span className="xl:hidden">Limpiar filtros</span>
+                <HiOutlineXMark className="hidden xl:inline-block" size={20} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -1270,7 +1318,7 @@ const DecomisosCargadosPage = () => {
                               onClick={() => removeEditingDetalle(detIdx)}
                               className="text-xs text-red-600 font-semibold hover:text-red-800 transition"
                             >
-                              ✕ Eliminar este detalle
+                              <HiOutlineXMark className="inline-block align-[-3px] mr-1" aria-hidden="true" />Eliminar este detalle
                             </button>
                           </div>
                         )}
@@ -1285,7 +1333,7 @@ const DecomisosCargadosPage = () => {
                     onClick={addNewEditingDetalle}
                     className="px-4 py-2 bg-slate-200 text-slate-800 rounded-lg font-semibold hover:bg-slate-300 transition"
                   >
-                    ➕ Agregar detalle
+                    <HiOutlinePlus className="inline-block align-[-3px] mr-1" aria-hidden="true" />Agregar detalle
                   </button>
                 </div>
               </div>
@@ -1323,16 +1371,14 @@ const DecomisosCargadosPage = () => {
       )}
 
       {loading ? (
-        <div className="flex justify-center items-center h-32">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-green-700"></div>
-        </div>
+        <TableSkeleton rows={8} columns={8} label="Cargando decomisos..." />
       ) : error ? (
         <div className="text-center text-red-600 mt-10">
-          <p className="text-base">❌ {error}</p>
+          <p className="text-base"><HiOutlineXCircle className="inline-block align-[-3px] mr-1 text-red-600" aria-hidden="true" />{error}</p>
         </div>
       ) : paginatedDecomisos.length === 0 ? (
         <div className="text-center text-slate-500 mt-10">
-          <p className="text-base">⚠️ No hay decomisos cargados.</p>
+          <p className="text-base"><HiOutlineInbox className="inline-block align-[-3px] mr-1 text-slate-400" aria-hidden="true" />No hay decomisos cargados.</p>
         </div>
       ) : (
         <>
@@ -1346,7 +1392,7 @@ const DecomisosCargadosPage = () => {
             <div className="w-full max-w-full">
               <div ref={tableScrollRef} className="floating-horizontal-scroll-container w-full overflow-x-auto rounded-xl shadow-xl ring-1 ring-slate-200">
                 <table className="min-w-[900px] w-full text-sm text-center text-slate-700">
-                  <thead className="bg-green-700 text-white uppercase tracking-wide text-xs">
+                  <thead className="bg-green-700 text-white text-[13px] font-semibold">
                     <tr>
                       <th className="px-3 py-3">Fecha Decomiso</th>
                       <th className="px-3 py-3">N° Tropa</th>
@@ -1366,7 +1412,7 @@ const DecomisosCargadosPage = () => {
                         <React.Fragment key={d.id_decomiso}>
                           <tr
                             className="border-b bg-white hover:bg-green-50 transition cursor-pointer"
-                            onClick={() => setExpandedDecomiso(isExpanded ? null : d.id_decomiso)}
+                            onClick={(e) => esClicDeFila(e) && setExpandedDecomiso(isExpanded ? null : d.id_decomiso)}
                           >
                             <td className="px-3 py-3">
                               {formatFecha(d.fecha_decomiso)}
@@ -1385,25 +1431,27 @@ const DecomisosCargadosPage = () => {
                             <td className="px-3 py-3 font-semibold">
                               {d.cantidad_decomisada}
                             </td>
-                            <td className="px-3 py-3 space-x-2">
+                            <td className="px-3 py-3">
+                              <div className="flex items-center justify-center gap-2">
                               {isEditableDecomiso(d.fecha_decomiso || d.fecha) && (
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleOpenEdit(d);
                                   }}
-                                  className="px-3 py-1 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition text-xs font-semibold shadow"
+                                  className="px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-amber-50 text-amber-700 hover:bg-amber-100"
                                 >
-                                  Editar
+                                  <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1" aria-hidden="true" />Editar
                                 </button>
                               )}
                               <Link
                                 to={`/decomisos/detalle/${d.id_decomiso}`}
                                 onClick={(e) => e.stopPropagation()}
-                                className="inline-block px-3 py-1 bg-green-700 text-white rounded-lg hover:bg-green-800 transition text-xs font-semibold shadow"
+                                className="inline-block px-3 py-1.5 rounded-md text-sm font-medium transition whitespace-nowrap bg-blue-50 text-blue-700 hover:bg-blue-100"
                               >
-                                Ver resumen
+                                <HiOutlineDocumentText className="inline-block align-[-3px] mr-1" aria-hidden="true" />Resumen
                               </Link>
+                              </div>
                             </td>
                           </tr>
 
@@ -1413,7 +1461,7 @@ const DecomisosCargadosPage = () => {
                               <td colSpan="8" className="px-6 py-4">
                                 <div className="bg-white rounded-lg p-4 border border-slate-200">
                                   <p className="font-semibold text-slate-700 mb-3 text-sm">
-                                    📋 Detalles del Decomiso ({d.detalles.length})
+                                    <HiOutlineClipboardDocumentList className="inline-block align-[-3px] mr-1 text-green-700" aria-hidden="true" />Detalles del Decomiso ({d.detalles.length})
                                   </p>
                                   <div className="space-y-2">
                                     {d.detalles.map((det, detIdx) => (

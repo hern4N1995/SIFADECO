@@ -20,6 +20,12 @@ import {
 } from 'recharts';
 import api from '../services/api';
 import { formatDateFromDB } from '../utils/dateFormatter';
+import { HiOutlineDocumentChartBar } from 'react-icons/hi2';
+
+// Orden alfabético para las opciones de los filtros (ignora mayúsculas y acentos)
+const ordenAlfabetico = (a, b) =>
+  String(a.label ?? "").localeCompare(String(b.label ?? ""), "es", { sensitivity: "base" });
+
 
 /* ------------------------------------------------------------------ */
 /*  SelectField estilizado                                            */
@@ -463,7 +469,7 @@ export default function InormeDecomisosPage() {
             <HiArrowLeft size={20} />
           </button>
           <h1 className="min-w-0 px-2 text-center text-xl sm:text-3xl lg:text-4xl font-bold text-gray-900 break-words">
-            📊 Informe de Decomisos
+            <HiOutlineDocumentChartBar className="inline-block align-[-4px] mr-2 text-green-700" aria-hidden="true" />Informe de Decomisos
           </h1>
           <div className="w-10"></div>
         </div>
@@ -513,7 +519,7 @@ export default function InormeDecomisosPage() {
                 ...afecciones.map((a) => ({
                   value: String(a.id_afeccion),
                   label: `${a.descripcion} (${a.especie})`,
-                })),
+                })).sort(ordenAlfabetico),
               ]}
               placeholder="Seleccione afección"
             />
@@ -533,7 +539,7 @@ export default function InormeDecomisosPage() {
                 ...destinos.map((d) => ({
                   value: d,
                   label: d,
-                })),
+                })).sort(ordenAlfabetico),
               ]}
               placeholder="Seleccione destino"
             />
@@ -552,10 +558,13 @@ export default function InormeDecomisosPage() {
               onChange={(option) => setIdLocalidad(option?.value ? String(option.value) : '')}
               options={[
                 { value: '', label: 'Todas' },
-                ...localidades.map((l) => ({
-                  value: String(l.id),
-                  label: `${l.nombre} (${l.departamento}, ${l.provincia})`,
-                })),
+                // Orden alfabético por localidad (ignora mayúsculas y acentos); "Todas" queda primero
+                ...localidades
+                  .map((l) => ({
+                    value: String(l.id),
+                    label: `${l.nombre} (${l.departamento}, ${l.provincia})`,
+                  }))
+                  .sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' })),
               ]}
               placeholder="Seleccione localidad"
             />
@@ -585,7 +594,7 @@ export default function InormeDecomisosPage() {
                   ...plantas.map((p) => ({
                     value: String(p.id_planta),
                     label: p.nombre,
-                  })),
+                  })).sort(ordenAlfabetico),
                 ]}
                 placeholder="Seleccione planta"
               />

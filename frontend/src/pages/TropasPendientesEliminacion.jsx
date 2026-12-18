@@ -5,6 +5,9 @@ import { Fragment, useEffect, useState } from 'react';
 import api from '../services/api.js';
 import AppNotification from 'src/components/AppNotification';
 import { formatDateFromDB } from '../utils/dateFormatter';
+import { HiOutlineCheckCircle, HiOutlineClipboardDocumentList, HiOutlineExclamationTriangle, HiOutlineSparkles, HiOutlineXCircle } from 'react-icons/hi2';
+import { HiOutlineTrash } from 'react-icons/hi2';
+import PageTitle from '../components/PageTitle';
 
 const leerDetallesAuditoria = (valor) => {
   if (valor && typeof valor === 'object') return valor;
@@ -140,10 +143,10 @@ export default function TropasPendientesEliminacion() {
       <button
         type="button"
         onClick={() => handleVerAuditoria(tropa.id_tropa)}
-        className="rounded bg-blue-100 px-2 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-200"
+        className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-blue-50 hover:bg-blue-100 text-blue-700"
         title="Ver historial de auditoría"
       >
-        📋 Auditoría
+        <HiOutlineClipboardDocumentList className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Auditoría
       </button>
       <button
         type="button"
@@ -152,10 +155,10 @@ export default function TropasPendientesEliminacion() {
           tropaId: tropa.id_tropa,
           nTropa: tropa.n_tropa,
         })}
-        className="rounded bg-red-100 px-2 py-1 text-xs font-semibold text-red-700 hover:bg-red-200"
+        className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-red-50 hover:bg-red-100 text-red-700"
         title="Confirmar eliminación"
       >
-        ✅ Confirmar
+        <HiOutlineCheckCircle className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Confirmar
       </button>
       <button
         type="button"
@@ -164,10 +167,10 @@ export default function TropasPendientesEliminacion() {
           tropaId: tropa.id_tropa,
           nTropa: tropa.n_tropa,
         })}
-        className="rounded bg-gray-100 px-2 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-200"
+        className="px-3 py-1.5 rounded-md text-sm font-medium transition bg-gray-100 hover:bg-gray-200 text-gray-700"
         title="Rechazar solicitud"
       >
-        ❌ Rechazar
+        <HiOutlineXCircle className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Rechazar
       </button>
     </div>
   );
@@ -189,14 +192,13 @@ export default function TropasPendientesEliminacion() {
         onClose={() => setAviso({ show: false, type: 'success', text: '' })}
       />
       <div className="max-w-7xl mx-auto">
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-gray-800 mb-2">
-            ⏳ Tropas Pendientes de Eliminación
-          </h1>
-          <p className="text-gray-600">
-            Revisa las solicitudes de eliminación de tropas enviadas por los usuarios
-          </p>
-        </div>
+        <PageTitle
+          icon={HiOutlineTrash}
+          subtitle="Revisá las solicitudes de eliminación de tropas enviadas por los usuarios"
+          className="mb-8"
+        >
+          Tropas Pendientes de Eliminación
+        </PageTitle>
 
         {error ? (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6 text-red-700 flex items-center justify-between gap-4">
@@ -211,7 +213,7 @@ export default function TropasPendientesEliminacion() {
           </div>
         ) : tropas.length === 0 ? (
           <div className="bg-white rounded-xl shadow-lg p-12 text-center">
-            <p className="text-gray-500 text-lg">✨ No hay tropas pendientes de eliminación</p>
+            <p className="text-gray-500 text-lg"><HiOutlineSparkles className="inline-block align-[-3px] mr-1.5 text-green-600" aria-hidden="true" />No hay tropas pendientes de eliminación</p>
             <p className="text-gray-400 text-sm mt-2">Todas las solicitudes han sido procesadas</p>
           </div>
         ) : (
@@ -368,7 +370,7 @@ export default function TropasPendientesEliminacion() {
               <>
                 <div className="flex justify-between items-start mb-4">
                   <h2 className="text-lg font-bold text-red-700">
-                    🚨 Confirmar Eliminación
+                    <HiOutlineExclamationTriangle className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Confirmar Eliminación
                   </h2>
                   <button
                     onClick={() => setModalAccion(null)}
@@ -380,7 +382,7 @@ export default function TropasPendientesEliminacion() {
 
                 <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
                   <p className="text-sm text-red-800 font-medium mb-2">
-                    ⚠️ <strong>Última advertencia:</strong>
+                    <HiOutlineExclamationTriangle className="inline-block align-[-3px] mr-1.5" aria-hidden="true" /><strong>Última advertencia:</strong>
                   </p>
                   <ul className="text-xs text-red-700 space-y-1 list-disc list-inside">
                     <li>Se eliminará <strong>permanentemente</strong> la tropa {modalAccion.nTropa}</li>
@@ -410,7 +412,7 @@ export default function TropasPendientesEliminacion() {
               <>
                 <div className="flex justify-between items-start mb-4">
                   <h2 className="text-lg font-bold text-gray-800">
-                    ❌ Rechazar Solicitud
+                    <HiOutlineXCircle className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />Rechazar Solicitud
                   </h2>
                   <button
                     onClick={() => setModalAccion(null)}

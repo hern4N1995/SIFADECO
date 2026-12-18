@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import api from '../services/api.js';
 import AppNotification from '../components/AppNotification';
 import EditorCorreccionGenerica from '../components/EditorCorreccionGenerica.jsx';
+import { HiOutlinePencilSquare } from 'react-icons/hi2';
 
 const TIPOS = [
   { clave: 'decomisos', titulo: 'Decomisos' },
@@ -18,6 +19,15 @@ const TIPOS = [
 ];
 
 const MOTIVO_MIN = 10;
+
+// Estilos compartidos (mismo formato que el resto de las vistas de administración)
+const labelClass = 'mb-2 font-semibold text-gray-700 text-sm';
+const inputClass =
+  'w-full border-2 border-gray-200 rounded-lg px-4 py-3 text-sm bg-gray-50 transition-all duration-200 focus:border-green-500 focus:ring-4 focus:ring-green-100 focus:outline-none hover:border-green-300';
+const cardTabla = 'bg-white rounded-xl shadow-xl border border-gray-100 overflow-x-auto';
+const theadClass = 'bg-green-700 text-white uppercase tracking-wider text-xs';
+const thClass = 'px-4 py-3 text-left font-semibold';
+const tdClass = 'px-4 py-3';
 
 const formatearFecha = (valor) => {
   if (!valor) return '—';
@@ -149,273 +159,310 @@ export default function CorreccionesCargaPage() {
   };
 
   const campoInput = (label, name, type = 'text') => (
-    <label className="flex flex-col text-sm text-gray-700">
-      {label}
+    <div className="flex flex-col">
+      <label className={labelClass}>{label}</label>
       <input
         type={type}
         step={type === 'number' ? 'any' : undefined}
         value={form[name]}
         onChange={(e) => setForm({ ...form, [name]: e.target.value })}
-        className="mt-1 rounded-lg border border-gray-300 px-3 py-2"
+        className={inputClass}
       />
-    </label>
+    </div>
   );
 
   return (
-    <div className="p-4 sm:p-6 max-w-7xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-800 mb-1">Correcciones de carga</h1>
-      <p className="text-sm text-gray-500 mb-6">
-        Corregí errores de datos ya cargados. Cada cambio queda registrado con su motivo y no puede borrarse.
-      </p>
-
-      <div className="bg-white rounded-2xl shadow border border-gray-100 p-4 mb-6 flex flex-col sm:flex-row sm:items-center gap-3">
-        <label className="text-sm font-semibold text-gray-700">Tipo de registro</label>
-        <select
-          value={entidadSel}
-          onChange={(e) => setEntidadSel(e.target.value)}
-          className="rounded-lg border border-gray-300 px-3 py-2"
-        >
-          {TIPOS.map((t) => (
-            <option key={t.clave} value={t.clave}>
-              {t.titulo}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {entidadSel !== 'decomisos' ? (
-        <EditorCorreccionGenerica key={entidadSel} clave={entidadSel} />
-      ) : (
-        <>
-      <AppNotification
-        show={Boolean(mensaje)}
-        message={mensaje?.texto}
-        type={mensaje?.tipo === 'ok' ? 'success' : 'error'}
-        onClose={() => setMensaje(null)}
-      />
-
-      <form onSubmit={buscar} className="bg-white rounded-2xl shadow border border-gray-100 p-4 flex gap-3 mb-6">
-        <input
-          type="text"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          placeholder="N° de tropa, DTe/DTu o ID de decomiso"
-          className="flex-1 rounded-lg border border-gray-300 px-3 py-2"
-        />
-        <button
-          type="submit"
-          disabled={buscando}
-          className="rounded-lg bg-primary text-white px-5 py-2 font-semibold hover:opacity-90 disabled:opacity-50"
-        >
-          {buscando ? 'Buscando...' : 'Buscar'}
-        </button>
-      </form>
-
-      {resultados.length > 0 && (
-        <div className="bg-white rounded-2xl shadow border border-gray-100 overflow-x-auto mb-6">
-          <table className="min-w-full text-sm">
-            <thead className="bg-gray-50 text-gray-600 text-left">
-              <tr>
-                <th className="px-4 py-3">ID decomiso</th>
-                <th className="px-4 py-3">Fecha decomiso</th>
-                <th className="px-4 py-3">N° tropa</th>
-                <th className="px-4 py-3">DTe/DTu</th>
-                <th className="px-4 py-3">Fecha faena</th>
-                <th className="px-4 py-3"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {resultados.map((r) => (
-                <tr key={r.id_decomiso} className="border-t border-gray-100">
-                  <td className="px-4 py-2">{r.id_decomiso}</td>
-                  <td className="px-4 py-2">{formatearSoloFecha(r.fecha_decomiso)}</td>
-                  <td className="px-4 py-2">{r.n_tropa}</td>
-                  <td className="px-4 py-2">{r.dte_dtu}</td>
-                  <td className="px-4 py-2">{formatearSoloFecha(r.fecha_faena)}</td>
-                  <td className="px-4 py-2">
-                    <button
-                      type="button"
-                      onClick={() => abrirDecomiso(r.id_decomiso)}
-                      className="text-blue-600 hover:underline"
-                    >
-                      Abrir
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 px-4 sm:py-8 py-6">
+      <div className="max-w-7xl mx-auto space-y-6">
+        <div className="text-center">
+          <h1 className="inline-flex items-center gap-2 text-2xl md:text-3xl font-extrabold text-gray-800 drop-shadow">
+            <HiOutlinePencilSquare className="text-green-700" aria-hidden="true" />
+            Correcciones de carga
+          </h1>
+          <p className="text-sm text-gray-500 mt-2 max-w-3xl mx-auto">
+            Corregí errores de datos ya cargados. Cada cambio queda registrado con su motivo y no puede borrarse.
+          </p>
         </div>
-      )}
 
-      {cargando && <p className="text-gray-500">Cargando decomiso...</p>}
-
-      {seleccionado && !cargando && (
-        <>
-          <div className="bg-white rounded-2xl shadow border border-gray-100 p-4 mb-6 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-            <div><span className="text-gray-500">Decomiso</span><div className="font-semibold">#{seleccionado.decomiso.id_decomiso}</div></div>
-            <div><span className="text-gray-500">Fecha decomiso</span><div className="font-semibold">{formatearSoloFecha(seleccionado.decomiso.fecha_decomiso)}</div></div>
-            <div><span className="text-gray-500">N° tropa</span><div className="font-semibold">{seleccionado.decomiso.n_tropa}</div></div>
-            <div><span className="text-gray-500">DTe/DTu</span><div className="font-semibold">{seleccionado.decomiso.dte_dtu}</div></div>
+        <div className="bg-white rounded-xl shadow-xl border border-gray-100 p-4 sm:p-6">
+          <div className="flex flex-col sm:max-w-sm">
+            <label className={labelClass}>Tipo de registro</label>
+            <select
+              value={entidadSel}
+              onChange={(e) => setEntidadSel(e.target.value)}
+              className={inputClass}
+            >
+              {TIPOS.map((t) => (
+                <option key={t.clave} value={t.clave}>
+                  {t.titulo}
+                </option>
+              ))}
+            </select>
           </div>
+        </div>
 
-          <div className="bg-white rounded-2xl shadow border border-gray-100 overflow-x-auto mb-6">
-            <table className="min-w-full text-sm">
-              <thead className="bg-gray-50 text-gray-600 text-left">
-                <tr>
-                  <th className="px-4 py-3">Parte</th>
-                  <th className="px-4 py-3">Afección</th>
-                  <th className="px-4 py-3">Cantidad</th>
-                  <th className="px-4 py-3">Animales</th>
-                  <th className="px-4 py-3">Peso (kg)</th>
-                  <th className="px-4 py-3">Destino</th>
-                  <th className="px-4 py-3">Observaciones</th>
-                  <th className="px-4 py-3"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {seleccionado.detalles.map((d) => (
-                  <tr key={d.id_decomiso_detalle} className="border-t border-gray-100 align-top">
-                    <td className="px-4 py-2">{d.nombre_parte}</td>
-                    <td className="px-4 py-2 font-semibold">{d.afeccion}</td>
-                    <td className="px-4 py-2">{d.cantidad}</td>
-                    <td className="px-4 py-2">{d.animales_afectados}</td>
-                    <td className="px-4 py-2">{d.peso_kg}</td>
-                    <td className="px-4 py-2">{d.destino_decomiso || '—'}</td>
-                    <td className="px-4 py-2">{d.observaciones || '—'}</td>
-                    <td className="px-4 py-2">
+        {entidadSel !== 'decomisos' ? (
+          <EditorCorreccionGenerica key={entidadSel} clave={entidadSel} />
+        ) : (
+          <>
+            <AppNotification
+              show={Boolean(mensaje)}
+              message={mensaje?.texto}
+              type={mensaje?.tipo === 'ok' ? 'success' : 'error'}
+              onClose={() => setMensaje(null)}
+            />
+
+            <form
+              onSubmit={buscar}
+              className="bg-white rounded-xl shadow-xl border border-gray-100 p-4 sm:p-6 flex flex-col sm:flex-row gap-3 sm:items-end"
+            >
+              <div className="flex flex-col flex-1">
+                <label className={labelClass}>Buscar decomiso</label>
+                <input
+                  type="text"
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  placeholder="N° de tropa, DTe/DTu o ID de decomiso"
+                  className={inputClass}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={buscando}
+                className="px-6 py-3 rounded-lg font-semibold transition shadow bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
+              >
+                {buscando ? 'Buscando...' : 'Buscar'}
+              </button>
+            </form>
+
+            {resultados.length > 0 && (
+              <div className={cardTabla}>
+                <table className="min-w-full text-sm text-gray-700">
+                  <thead className={theadClass}>
+                    <tr>
+                      <th className={thClass}>ID decomiso</th>
+                      <th className={thClass}>Fecha decomiso</th>
+                      <th className={thClass}>N° tropa</th>
+                      <th className={thClass}>DTe/DTu</th>
+                      <th className={thClass}>Fecha faena</th>
+                      <th className={`${thClass} text-center`}>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {resultados.map((r) => (
+                      <tr key={r.id_decomiso} className="hover:bg-green-50 transition-colors">
+                        <td className={tdClass}>{r.id_decomiso}</td>
+                        <td className={tdClass}>{formatearSoloFecha(r.fecha_decomiso)}</td>
+                        <td className={`${tdClass} font-semibold text-green-800`}>{r.n_tropa}</td>
+                        <td className={tdClass}>{r.dte_dtu}</td>
+                        <td className={tdClass}>{formatearSoloFecha(r.fecha_faena)}</td>
+                        <td className={`${tdClass} text-center`}>
+                          <button
+                            type="button"
+                            onClick={() => abrirDecomiso(r.id_decomiso)}
+                            className="px-3 py-1.5 rounded-md text-sm font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 transition"
+                          >
+                            Abrir
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {cargando && (
+              <div className="flex items-center justify-center gap-2 py-6 text-gray-500">
+                <span className="animate-spin rounded-full h-5 w-5 border-b-2 border-green-700" />
+                Cargando decomiso...
+              </div>
+            )}
+
+            {seleccionado && !cargando && (
+              <>
+                <div className="bg-white rounded-xl shadow-xl border border-gray-100 p-4 sm:p-6 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                  <div>
+                    <span className="text-xs uppercase tracking-wide text-gray-500">Decomiso</span>
+                    <div className="font-semibold text-gray-800">#{seleccionado.decomiso.id_decomiso}</div>
+                  </div>
+                  <div>
+                    <span className="text-xs uppercase tracking-wide text-gray-500">Fecha decomiso</span>
+                    <div className="font-semibold text-gray-800">{formatearSoloFecha(seleccionado.decomiso.fecha_decomiso)}</div>
+                  </div>
+                  <div>
+                    <span className="text-xs uppercase tracking-wide text-gray-500">N° tropa</span>
+                    <div className="font-semibold text-green-800">{seleccionado.decomiso.n_tropa}</div>
+                  </div>
+                  <div>
+                    <span className="text-xs uppercase tracking-wide text-gray-500">DTe/DTu</span>
+                    <div className="font-semibold text-gray-800">{seleccionado.decomiso.dte_dtu}</div>
+                  </div>
+                </div>
+
+                <div className={cardTabla}>
+                  <table className="min-w-full text-sm text-gray-700">
+                    <thead className={theadClass}>
+                      <tr>
+                        <th className={thClass}>Parte</th>
+                        <th className={thClass}>Afección</th>
+                        <th className={thClass}>Cantidad</th>
+                        <th className={thClass}>Animales</th>
+                        <th className={thClass}>Peso (kg)</th>
+                        <th className={thClass}>Destino</th>
+                        <th className={thClass}>Observaciones</th>
+                        <th className={`${thClass} text-center`}>Acciones</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {seleccionado.detalles.map((d) => (
+                        <tr
+                          key={d.id_decomiso_detalle}
+                          className={`align-top transition-colors ${
+                            editandoId === d.id_decomiso_detalle ? 'bg-amber-50' : 'hover:bg-green-50'
+                          }`}
+                        >
+                          <td className={tdClass}>{d.nombre_parte}</td>
+                          <td className={`${tdClass} font-semibold`}>{d.afeccion}</td>
+                          <td className={tdClass}>{d.cantidad}</td>
+                          <td className={tdClass}>{d.animales_afectados}</td>
+                          <td className={tdClass}>{d.peso_kg}</td>
+                          <td className={tdClass}>{d.destino_decomiso || '—'}</td>
+                          <td className={tdClass}>{d.observaciones || '—'}</td>
+                          <td className={`${tdClass} text-center`}>
+                            <button
+                              type="button"
+                              onClick={() => iniciarEdicion(d)}
+                              className="px-3 py-1.5 rounded-md text-sm font-medium bg-amber-50 text-amber-700 hover:bg-amber-100 transition whitespace-nowrap"
+                            >
+                              Corregir
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {editandoId !== null && form && (
+                  <div className="bg-white rounded-xl shadow-xl border-2 border-amber-300 p-4 sm:p-6">
+                    <h2 className="text-lg font-bold text-gray-800 mb-4">
+                      Corregir detalle #{editandoId}
+                    </h2>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                      <div className="flex flex-col">
+                        <label className={labelClass}>Parte decomisada</label>
+                        <select
+                          value={form.id_parte_decomisada}
+                          onChange={(e) => setForm({ ...form, id_parte_decomisada: e.target.value })}
+                          className={inputClass}
+                        >
+                          {datosBase.partes.map((p) => (
+                            <option key={p.id_parte_decomisada} value={p.id_parte_decomisada}>
+                              {p.nombre_parte}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="flex flex-col">
+                        <label className={labelClass}>Afección</label>
+                        <select
+                          value={form.id_afeccion}
+                          onChange={(e) => setForm({ ...form, id_afeccion: e.target.value })}
+                          className={inputClass}
+                        >
+                          {datosBase.afecciones.map((a) => (
+                            <option key={a.id_afeccion} value={a.id_afeccion}>
+                              {a.descripcion} ({a.especie})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      {campoInput('Cantidad', 'cantidad', 'number')}
+                      {campoInput('Animales afectados', 'animales_afectados', 'number')}
+                      {campoInput('Peso (kg)', 'peso_kg', 'number')}
+                      {campoInput('Destino', 'destino_decomiso')}
+                      <div className="md:col-span-2">{campoInput('Observaciones', 'observaciones')}</div>
+                    </div>
+
+                    <label className={labelClass}>
+                      Motivo de la corrección <span className="text-red-600">*</span>
+                    </label>
+                    <textarea
+                      value={form.motivo}
+                      onChange={(e) => setForm({ ...form, motivo: e.target.value })}
+                      rows={2}
+                      maxLength={1000}
+                      placeholder="Ej: el decomiso fue cargado con la afección equivocada; se confirmó con el registro de faena"
+                      className={`${inputClass} mb-1`}
+                    />
+                    <p className={`text-xs mb-4 ${form.motivo.trim().length >= MOTIVO_MIN ? 'text-gray-500' : 'text-red-600'}`}>
+                      Mínimo {MOTIVO_MIN} caracteres ({form.motivo.trim().length}/{MOTIVO_MIN})
+                    </p>
+
+                    <div className="flex gap-3 justify-end">
                       <button
                         type="button"
-                        onClick={() => iniciarEdicion(d)}
-                        className="text-blue-600 hover:underline whitespace-nowrap"
+                        onClick={() => setEditandoId(null)}
+                        disabled={guardando}
+                        className="px-4 py-2.5 rounded-lg font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
                       >
-                        Corregir
+                        Cancelar
                       </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {editandoId !== null && form && (
-            <div className="bg-white rounded-2xl shadow-lg border border-amber-300 p-4 sm:p-6 mb-6">
-              <h2 className="text-lg font-bold text-gray-800 mb-4">
-                Corregir detalle #{editandoId}
-              </h2>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-                <label className="flex flex-col text-sm text-gray-700">
-                  Parte decomisada
-                  <select
-                    value={form.id_parte_decomisada}
-                    onChange={(e) => setForm({ ...form, id_parte_decomisada: e.target.value })}
-                    className="mt-1 rounded-lg border border-gray-300 px-3 py-2"
-                  >
-                    {datosBase.partes.map((p) => (
-                      <option key={p.id_parte_decomisada} value={p.id_parte_decomisada}>
-                        {p.nombre_parte}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="flex flex-col text-sm text-gray-700">
-                  Afección
-                  <select
-                    value={form.id_afeccion}
-                    onChange={(e) => setForm({ ...form, id_afeccion: e.target.value })}
-                    className="mt-1 rounded-lg border border-gray-300 px-3 py-2"
-                  >
-                    {datosBase.afecciones.map((a) => (
-                      <option key={a.id_afeccion} value={a.id_afeccion}>
-                        {a.descripcion} ({a.especie})
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {campoInput('Cantidad', 'cantidad', 'number')}
-                {campoInput('Animales afectados', 'animales_afectados', 'number')}
-                {campoInput('Peso (kg)', 'peso_kg', 'number')}
-                {campoInput('Destino', 'destino_decomiso')}
-                <div className="md:col-span-2">{campoInput('Observaciones', 'observaciones')}</div>
-              </div>
-
-              <label className="block text-sm font-semibold text-gray-700 mb-1">
-                Motivo de la corrección <span className="text-red-600">*</span>
-              </label>
-              <textarea
-                value={form.motivo}
-                onChange={(e) => setForm({ ...form, motivo: e.target.value })}
-                rows={2}
-                maxLength={1000}
-                placeholder="Ej: el decomiso fue cargado con la afección equivocada; se confirmó con el registro de faena"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 mb-1 focus:outline-none focus:ring-2 focus:ring-blue-400"
-              />
-              <p className={`text-xs mb-4 ${form.motivo.trim().length >= MOTIVO_MIN ? 'text-gray-500' : 'text-red-600'}`}>
-                Mínimo {MOTIVO_MIN} caracteres ({form.motivo.trim().length}/{MOTIVO_MIN})
-              </p>
-
-              <div className="flex gap-3 justify-end">
-                <button
-                  type="button"
-                  onClick={() => setEditandoId(null)}
-                  disabled={guardando}
-                  className="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  disabled={guardando || form.motivo.trim().length < MOTIVO_MIN}
-                  onClick={() =>
-                    guardar(seleccionado.detalles.find((d) => d.id_decomiso_detalle === editandoId))
-                  }
-                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50"
-                >
-                  {guardando ? 'Guardando...' : 'Guardar corrección'}
-                </button>
-              </div>
-            </div>
-          )}
-
-          <h2 className="text-lg font-bold text-gray-800 mb-3">Historial de correcciones</h2>
-          <div className="bg-white rounded-2xl shadow border border-gray-100 overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead className="bg-gray-50 text-gray-600 text-left">
-                <tr>
-                  <th className="px-4 py-3">Fecha</th>
-                  <th className="px-4 py-3">Usuario</th>
-                  <th className="px-4 py-3">Campo</th>
-                  <th className="px-4 py-3">Antes</th>
-                  <th className="px-4 py-3">Después</th>
-                  <th className="px-4 py-3">Motivo</th>
-                </tr>
-              </thead>
-              <tbody>
-                {seleccionado.historial.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="px-4 py-6 text-center text-gray-500">
-                      Este decomiso no tiene correcciones.
-                    </td>
-                  </tr>
+                      <button
+                        type="button"
+                        disabled={guardando || form.motivo.trim().length < MOTIVO_MIN}
+                        onClick={() =>
+                          guardar(seleccionado.detalles.find((d) => d.id_decomiso_detalle === editandoId))
+                        }
+                        className="px-4 py-2.5 rounded-lg font-semibold shadow bg-green-600 text-white hover:bg-green-700 transition disabled:opacity-50"
+                      >
+                        {guardando ? 'Guardando...' : 'Guardar corrección'}
+                      </button>
+                    </div>
+                  </div>
                 )}
-                {seleccionado.historial.map((h) => (
-                  <tr key={h.id_correccion} className="border-t border-gray-100 align-top">
-                    <td className="px-4 py-2 whitespace-nowrap">{formatearFecha(h.fecha)}</td>
-                    <td className="px-4 py-2">{nombreUsuario(h)}</td>
-                    <td className="px-4 py-2">{h.campo}</td>
-                    <td className="px-4 py-2 break-all">{h.valor_antes ?? '—'}</td>
-                    <td className="px-4 py-2 break-all">{h.valor_despues ?? '—'}</td>
-                    <td className="px-4 py-2">{h.motivo}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-        </>
-      )}
+
+                <h2 className="text-lg font-bold text-gray-800">Historial de correcciones</h2>
+                <div className={cardTabla}>
+                  <table className="min-w-full text-sm text-gray-700">
+                    <thead className={theadClass}>
+                      <tr>
+                        <th className={thClass}>Fecha</th>
+                        <th className={thClass}>Usuario</th>
+                        <th className={thClass}>Campo</th>
+                        <th className={thClass}>Antes</th>
+                        <th className={thClass}>Después</th>
+                        <th className={thClass}>Motivo</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {seleccionado.historial.length === 0 && (
+                        <tr>
+                          <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
+                            Este decomiso no tiene correcciones.
+                          </td>
+                        </tr>
+                      )}
+                      {seleccionado.historial.map((h) => (
+                        <tr key={h.id_correccion} className="align-top hover:bg-green-50 transition-colors">
+                          <td className={`${tdClass} whitespace-nowrap`}>{formatearFecha(h.fecha)}</td>
+                          <td className={tdClass}>{nombreUsuario(h)}</td>
+                          <td className={`${tdClass} font-semibold`}>{h.campo}</td>
+                          <td className={`${tdClass} break-all text-red-700`}>{h.valor_antes ?? '—'}</td>
+                          <td className={`${tdClass} break-all text-green-800`}>{h.valor_despues ?? '—'}</td>
+                          <td className={tdClass}>{h.motivo}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

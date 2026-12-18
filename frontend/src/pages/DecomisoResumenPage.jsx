@@ -1,8 +1,20 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useLocation, Link } from 'react-router-dom';
 import api from '../services/api';
 import { formatDateFromDB } from '../utils/dateFormatter';
 import ModalAccessible from '../components/ModalAccessible';
+import {
+  HiArrowLeft,
+  HiOutlineClipboardDocumentList,
+  HiOutlineExclamationTriangle,
+  HiOutlineXCircle,
+  HiOutlineCheckCircle,
+  HiOutlinePencilSquare,
+  HiOutlineScissors,
+  HiOutlineArchiveBox,
+  HiOutlineQueueList,
+} from 'react-icons/hi2';
+import PageTitle from '../components/PageTitle';
 
 // Hook para detectar si es móvil
 const useMediaQuery = (query) => {
@@ -18,7 +30,9 @@ const useMediaQuery = (query) => {
 
 const DecomisoResumenPage = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
+  const location = useLocation();
+  // true cuando se llega recién registrado desde Registrar Decomisos
+  const recienRegistrado = Boolean(location.state?.recienRegistrado);
   const [resumen, setResumen] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -72,17 +86,17 @@ const DecomisoResumenPage = () => {
   if (loading)
     return (
       <div className="min-h-screen flex items-center justify-center text-gray-500">
-        ⏳ Cargando resumen...
+        <span className="inline-flex items-center gap-2"><span className="animate-spin rounded-full h-5 w-5 border-b-2 border-green-700" />Cargando resumen...</span>
       </div>
     );
   if (error)
     return (
-      <p className="p-4 text-red-600 text-center font-semibold">❌ {error}</p>
+      <p className="p-4 text-red-600 text-center font-semibold"><HiOutlineXCircle className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />{error}</p>
     );
   if (resumen.length === 0)
     return (
       <p className="p-4 text-center text-slate-500">
-        ⚠️ No se encontró información para este decomiso.
+        <HiOutlineExclamationTriangle className="inline-block align-[-3px] mr-1.5 text-amber-600" aria-hidden="true" />No se encontró información para este decomiso.
       </p>
     );
 
@@ -99,6 +113,22 @@ const DecomisoResumenPage = () => {
       })()
     : (faena.cantidad_tropa ? Number(faena.cantidad_tropa) : 0);
 
+  // Totales del decomiso (para el pie de la tabla y la confirmación)
+  const sumar = (campo) => resumen.reduce((s, r) => s + (Number(r[campo]) || 0), 0);
+  const totalDecomisado = sumar('cantidad');
+  const totalPeso = sumar('peso_kg');
+  const totalAfectados = sumar('animales_afectados');
+
+  // Mismo plazo que Decomisos Cargados: se puede editar (agregar partes) hasta 7 días
+  const editable = (() => {
+    const raw = fechaDecomisoRaw || faena.fecha_decomiso;
+    const m = typeof raw === 'string' ? /^(\d{4})-(\d{2})-(\d{2})/.exec(raw) : null;
+    const fecha = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(raw);
+    if (!raw || Number.isNaN(fecha.getTime())) return false;
+    return (new Date() - fecha) / (1000 * 60 * 60 * 24) <= 7;
+  })();
+  const idDecomisoActual = faena.id_decomiso || id;
+
   const totalFaenados = tropaDecomisos.length > 0
     ? tropaDecomisos.reduce((s, f) => s + (Number(f.cantidad_faena) || 0), 0)
     : (faena.cantidad_faena ? Number(faena.cantidad_faena) : 0);
@@ -107,9 +137,19 @@ const DecomisoResumenPage = () => {
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 px-4 sm:py-8 py-6">
       <div className="max-w-6xl mx-auto space-y-10">
         {/* Encabezado */}
-        <h1 className="text-2xl md:text-3xl font-extrabold text-center text-slate-800 drop-shadow">
-          📋 Resumen de Decomiso
-        </h1>
+        <PageTitle icon={HiOutlineClipboardDocumentList} className="">
+          Resumen de Decomiso
+        </PageTitle>
+
+        {recienRegistrado && (
+          <ConfirmacionRegistro
+            idDecomiso={idDecomisoActual}
+            editable={editable}
+            idFaena={faena.id_faena}
+            nTropa={faena.n_tropa}
+            totalDecomisado={totalDecomisado}
+          />
+        )}
 
         {/* Tarjetas de faena */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -157,7 +197,7 @@ const DecomisoResumenPage = () => {
         ) : (
           <div className="rounded-2xl shadow-xl border border-gray-100 bg-white overflow-x-auto">
             <table className="w-full text-sm text-center text-slate-700">
-              <thead className="bg-green-700 text-white uppercase tracking-wider text-xs">
+              <thead className="bg-green-700 text-white text-[13px] font-semibold">
                 <tr>
                   <th className="px-3 py-2">Tipo</th>
                   <th className="px-3 py-2">Parte</th>
@@ -186,12 +226,40 @@ const DecomisoResumenPage = () => {
                   </tr>
                 ))}
               </tbody>
+              <tfoot>
+                <tr className="bg-green-50 border-t-2 border-green-200 font-semibold text-green-800">
+                  <td className="px-3 py-2 text-left" colSpan={3}>Total</td>
+                  <td className="px-3 py-2">{totalDecomisado}</td>
+                  <td className="px-3 py-2">{totalPeso ? totalPeso.toLocaleString('es-AR') : '—'}</td>
+                  <td className="px-3 py-2">{totalAfectados || '—'}</td>
+                  <td className="px-3 py-2" colSpan={2}></td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         )}
 
-        {/* Botón volver */}
-        <div className="flex justify-end pt-4">
+        {/* Totales en celular */}
+        {isMobile && (
+          <div className="rounded-xl bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-800 font-semibold flex flex-wrap gap-x-4 gap-y-1">
+            <span>Total decomisado: {totalDecomisado}</span>
+            {totalPeso > 0 && <span>Peso: {totalPeso.toLocaleString('es-AR')} kg</span>}
+            {totalAfectados > 0 && <span>Animales afectados: {totalAfectados}</span>}
+          </div>
+        )}
+
+        {/* Botones */}
+        <div className="flex flex-col sm:flex-row sm:justify-end gap-3 pt-2">
+          {editable && !recienRegistrado && (
+            <Link
+              to="/decomisos/cargados"
+              state={{ editarDecomiso: idDecomisoActual }}
+              className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg font-semibold text-sm transition bg-green-50 text-green-700 hover:bg-green-100"
+            >
+              <HiOutlinePencilSquare className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />
+              Agregar partes a este decomiso
+            </Link>
+          )}
           <button
             onClick={async () => {
                 // Abrir modal con todos los decomisos de la tropa
@@ -315,16 +383,18 @@ const DecomisoResumenPage = () => {
                   setTropaLoading(false);
                 }
               }}
-            className="mr-3 px-4 py-3 bg-green-700 text-white rounded-lg font-semibold hover:bg-green-800 transition shadow"
+            className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg font-semibold text-sm transition bg-blue-50 text-blue-700 hover:bg-blue-100"
           >
+            <HiOutlineQueueList className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />
             Ver resumen completo de la tropa
           </button>
-          <button
-            onClick={() => navigate('/decomisos/cargados')}
-            className="px-6 py-3 bg-gray-200 text-gray-800 rounded-lg font-semibold hover:bg-gray-300 transition shadow"
+          <Link
+            to="/decomisos/cargados"
+            className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg font-semibold text-sm transition bg-slate-100 text-slate-700 hover:bg-slate-200"
           >
-            ⬅ Volver
-          </button>
+            <HiArrowLeft className="inline-block align-[-3px] mr-1.5" aria-hidden="true" />
+            Volver a Decomisos Cargados
+          </Link>
         </div>
         
         {/* Modal: resumen completo de la tropa */}
@@ -456,5 +526,49 @@ const Card = ({ title, value }) => (
     <p className="text-lg font-semibold text-slate-800">{value}</p>
   </div>
 );
+
+// Confirmación que se muestra al llegar recién registrado: qué se guardó y próximos pasos
+const ConfirmacionRegistro = ({ idDecomiso, editable, idFaena, nTropa, totalDecomisado }) => {
+  const ico = 'inline-block align-[-3px] mr-1.5';
+  const boton =
+    'inline-flex items-center justify-center px-4 py-2.5 rounded-lg font-semibold text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600';
+  return (
+    <div className="bg-white rounded-2xl shadow-lg ring-1 ring-green-200 overflow-hidden">
+      <div className="bg-green-50 border-b border-green-200 px-5 sm:px-6 py-4 flex items-start gap-4">
+        <div className="flex-shrink-0 flex items-center justify-center w-11 h-11 rounded-full bg-green-100 text-green-700">
+          <HiOutlineCheckCircle size={26} aria-hidden="true" />
+        </div>
+        <div className="min-w-0">
+          <h2 className="text-lg font-bold text-green-800">Decomiso #{idDecomiso} registrado</h2>
+          <p className="text-sm text-slate-600">
+            Tropa <span className="font-semibold text-slate-800">{nTropa || '—'}</span>
+            {idFaena && <> · Faena #{idFaena}</>} · {totalDecomisado}{' '}
+            {totalDecomisado === 1 ? 'unidad decomisada' : 'unidades decomisadas'}. El detalle está abajo.
+          </p>
+        </div>
+      </div>
+      <div className="px-5 sm:px-6 py-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {editable && (
+          <Link
+            to="/decomisos/cargados"
+            state={{ editarDecomiso: idDecomiso }}
+            className={`${boton} bg-green-700 text-white hover:bg-green-800 shadow`}
+          >
+            <HiOutlinePencilSquare className={ico} aria-hidden="true" />
+            Agregar partes a este decomiso
+          </Link>
+        )}
+        <Link to="/decomisos" className={`${boton} bg-green-50 text-green-700 hover:bg-green-100`}>
+          <HiOutlineScissors className={ico} aria-hidden="true" />
+          Ir a Faenas a Decomisar
+        </Link>
+        <Link to="/decomisos/cargados" className={`${boton} bg-blue-50 text-blue-700 hover:bg-blue-100`}>
+          <HiOutlineArchiveBox className={ico} aria-hidden="true" />
+          Ver Decomisos Cargados
+        </Link>
+      </div>
+    </div>
+  );
+};
 
 export default DecomisoResumenPage;
